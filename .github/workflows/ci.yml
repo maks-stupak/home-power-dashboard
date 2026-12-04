@@ -1,0 +1,81 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit
+        id: install
+      - run: npm run audit
+      - run: npm run lint
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+      - run: npm run typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+      - run: npm run format:check
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+      - run: npm test
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+      - name: Build Worker and PWA assets
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm exec -- wrangler deploy --dry-run --config wrangler.example.toml
+
+  deploy:
+    needs: checks
+    if: >-
+      github.event_name == 'push' &&
+      github.ref == 'refs/heads/main' &&
+      vars.CLOUDFLARE_ACCOUNT_ID != '' &&
+      vars.CLOUDFLARE_DEPLOY_CONFIG != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: cloudflare-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --no-audit
+      - name: Check that this commit is still main
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          current_sha="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq '.object.sha')"
+          echo "current=$([[ "$current_sha" == "$GITHUB_SHA" ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Load the production Worker configuration
+        if: steps.release.outputs.current == 'true'
+        env:
+          CLOUDFLARE_DEPLOY_CONFIG: ${{ vars.CLOUDFLARE_DEPLOY_CONFIG }}
+        run: |
+          : "${CLOUDFLARE_DEPLOY_CONFIG:?Set the CLOUDFLARE_DEPLOY_CONFIG repository variable}"
+          printf '%s\n' "$CLOUDFLARE_DEPLOY_CONFIG" > wrangler.local.toml
+      - name: Deploy to Cloudflare
+        if: steps.release.outputs.current == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          : "${CLOUDFLARE_API_TOKEN:?Set the CLOUDFLARE_API_TOKEN repository secret}"
+          : "${CLOUDFLARE_ACCOUNT_ID:?Set the CLOUDFLARE_ACCOUNT_ID repository variable}"
+          npm exec -- wrangler deploy --config wrangler.local.toml --keep-vars

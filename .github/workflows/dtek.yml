@@ -1,0 +1,35 @@
+name: DTEK address lookup
+
+on:
+  workflow_dispatch:
+    inputs:
+      chat_id:
+        description: Telegram chat that requested the lookup
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  lookup:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: "24"
+      - name: Install browser driver for dashboard lookup
+        if: inputs.chat_id == ''
+        run: npm ci --omit=optional --ignore-scripts --no-audit --no-fund
+      - name: Look up the address and deliver the reply
+        env:
+          DTEK_ADDRESS: ${{ secrets.DTEK_ADDRESS }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ inputs.chat_id }}
+          DTEK_RESULT_URL: ${{ vars.DTEK_RESULT_URL }}
+          DTEK_RESULT_SECRET: ${{ secrets.DTEK_RESULT_SECRET }}
+        run: node scripts/dtek-reply.mjs

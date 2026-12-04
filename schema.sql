@@ -1,0 +1,16 @@
+CREATE TABLE IF NOT EXISTS samples (
+  ts INTEGER PRIMARY KEY,
+  state INTEGER CHECK (state IN (0, 1) OR state IS NULL)
+);
+
+CREATE TABLE IF NOT EXISTS settings (
+  name TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS outbox (
+  id TEXT PRIMARY KEY,
+  ts INTEGER NOT NULL,
+  message TEXT NOT NULL,
+  chat_id TEXT
+);

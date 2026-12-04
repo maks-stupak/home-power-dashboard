@@ -1,0 +1,80 @@
+import { sessionResponse, hasSession } from "./dashboard-auth.mjs";
+import { getDashboard } from "./dashboard.mjs";
+import { dailyStatistics } from "./daily-statistics.mjs";
+import { startDtekLookup } from "./dtek-dispatch.mjs";
+
+const privateHeaders = { "cache-control": "no-store" };
+
+/** @param {Request} request @param {import("./types.d.ts").Env} env @param {import("./types.d.ts").Store} store */
+export async function handleDashboard(request, env, store) {
+  const url = new URL(request.url);
+  const key = env.PWA_ACCESS_KEY;
+  if (!key) return new Response(null, { status: 404 });
+  const now = Math.floor(Date.now() / 1000);
+  if (url.pathname === "/app/api/dtek-result") {
+    if (
+      request.method !== "POST" ||
+      !env.DTEK_RESULT_SECRET ||
+      request.headers.get("authorization") !==
+        `Bearer ${env.DTEK_RESULT_SECRET}`
+    )
+      return new Response(null, { status: 404 });
+    const body = await request.json().catch(() => null);
+    if (
+      typeof body?.text !== "string" ||
+      !body.text ||
+      body.text.length > 4096
+    ) {
+      return new Response(null, { status: 400 });
+    }
+    if (body.available !== false) {
+      await store.putSetting(
+        "dtek_snapshot",
+        JSON.stringify({ text: body.text, checkedAt: now }),
+      );
+      await store.putSetting("dtek_refresh_failed", "0");
+    } else if (body.dashboard === true) {
+      await store.putSetting("dtek_refresh_failed", "1");
+    }
+    if (body.dashboard !== false)
+      await store.putSetting("dtek_refresh_until", "0");
+    return new Response(null, { status: 204 });
+  }
+
+  if (
+    request.method !== "GET" &&
+    request.headers.get("origin") !== url.origin
+  ) {
+    return new Response(null, { status: 403 });
+  }
+  if (url.pathname === "/app/api/session") {
+    return sessionResponse(request, key);
+  }
+  if (!(await hasSession(request, key))) {
+    return new Response(null, { status: 401, headers: privateHeaders });
+  }
+  if (url.pathname === "/app/api/dashboard" && request.method === "GET") {
+    return Response.json(await getDashboard(store, now), {
+      headers: privateHeaders,
+    });
+  }
+  if (
+    url.pathname === "/app/api/daily-statistics" &&
+    request.method === "GET"
+  ) {
+    return Response.json(await dailyStatistics(store, now), {
+      headers: privateHeaders,
+    });
+  }
+  if (url.pathname === "/app/api/dtek" && request.method === "POST") {
+    if (!(await store.claimDashboardRefresh(now))) {
+      return new Response(null, { status: 202, headers: privateHeaders });
+    }
+    if (await startDtekLookup(env)) {
+      return new Response(null, { status: 202, headers: privateHeaders });
+    }
+    await store.putSetting("dtek_refresh_until", "0");
+    return new Response(null, { status: 503, headers: privateHeaders });
+  }
+  return new Response(null, { status: 404, headers: privateHeaders });
+}

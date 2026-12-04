@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#101722" />
+    <meta name="description" content="Home power status and outage history." />
+    <link rel="manifest" href="/app/manifest.webmanifest" />
+    <link rel="icon" href="/app/icon-192.png" />
+    <link rel="apple-touch-icon" href="/app/icon-192.png" />
+    <link rel="stylesheet" href="/app/app.css" />
+    <script type="module" src="/app/app.mjs"></script>
+    <title>Home Power</title>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="top">
+        <a class="brand" href="/app/">
+          <img src="/app/icon-192.png" width="44" height="44" alt="" />
+          Home Power
+        </a>
+        <button id="refresh" type="button" hidden>Refresh</button>
+      </header>
+
+      <section id="login" class="card login" hidden>
+        <h1>Unlock dashboard</h1>
+        <form id="login-form">
+          <label for="key">Access key</label>
+          <input
+            id="key"
+            name="key"
+            type="password"
+            required
+            autocomplete="current-password"
+          />
+          <button class="primary" type="submit">Unlock</button>
+        </form>
+      </section>
+
+      <p id="feedback" role="status" aria-live="polite">Loading dashboard…</p>
+
+      <div id="dashboard" hidden>
+        <section
+          id="hero"
+          class="card hero"
+          data-state="unknown"
+          aria-live="polite"
+        >
+          <div class="label"><span class="dot"></span> Smart plug</div>
+          <h1 id="status">Checking status</h1>
+          <p id="offline-duration" class="offline-duration" hidden></p>
+          <p id="updated" class="muted"></p>
+        </section>
+
+        <section class="card">
+          <div class="utility">
+            <h2>DTEK</h2>
+            <button id="refresh-dtek" type="button">Refresh DTEK</button>
+          </div>
+          <div id="dtek-summary" aria-live="polite">
+            <p id="dtek-notice">No DTEK update yet.</p>
+            <dl id="dtek-details" hidden></dl>
+          </div>
+          <p id="dtek-updated" class="muted"></p>
+        </section>
+
+        <section class="card stats">
+          <h2>Last 24 hours</h2>
+          <p id="history-window" class="muted"></p>
+          <dl class="metrics">
+            <div>
+              <dt>Time offline</dt>
+              <dd id="total">—</dd>
+            </div>
+            <div>
+              <dt>Outage intervals</dt>
+              <dd id="count">—</dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="card stats">
+          <h2>Last 5 outages</h2>
+          <div id="intervals"></div>
+        </section>
+
+        <section class="card stats" aria-labelledby="daily-statistics-title">
+          <h2 id="daily-statistics-title">Daily statistics</h2>
+          <div class="daily-ranges" role="group" aria-label="Statistics period">
+            <button type="button" data-stat-days="3" aria-pressed="false">
+              3 days
+            </button>
+            <button type="button" data-stat-days="7" aria-pressed="true">
+              7 days
+            </button>
+            <button type="button" data-stat-days="30" aria-pressed="false">
+              30 days
+            </button>
+          </div>
+          <dl class="metrics" aria-live="polite">
+            <div>
+              <dt>Average time with power</dt>
+              <dd id="daily-average-on">—</dd>
+            </div>
+            <div>
+              <dt>Average time without power</dt>
+              <dd id="daily-average-off">—</dd>
+            </div>
+          </dl>
+          <p id="daily-coverage" class="muted" role="status"></p>
+          <p id="daily-coverage-note" class="muted"></p>
+          <div
+            id="daily-chart"
+            class="daily-chart"
+            role="group"
+            aria-label="Power on and off by day"
+            hidden
+          ></div>
+          <p id="daily-range-label" class="daily-range-label muted" hidden></p>
+        </section>
+        <section class="card stats" aria-labelledby="daily-details-title">
+          <h2 id="daily-details-title">Day details</h2>
+          <details id="daily-calendar" hidden>
+            <summary id="daily-selected"></summary>
+            <div id="daily-calendar-months"></div>
+          </details>
+          <div id="daily-details" aria-live="polite" hidden>
+            <dl class="metrics day-metrics">
+              <div class="day-metric-on">
+                <dt>Power on</dt>
+                <dd id="day-power-on"></dd>
+              </div>
+              <div class="day-metric-off">
+                <dt>Power off</dt>
+                <dd id="day-power-off"></dd>
+              </div>
+            </dl>
+            <div id="daily-intervals"></div>
+          </div>
+        </section>
+      </div>
+
+      <footer class="footer">
+        <details>
+          <summary>Install on your phone</summary>
+          <p>
+            On iPhone, open in Safari and choose Share → Add to Home Screen. On
+            Android, use Chrome’s menu and choose Install app or Add to Home
+            screen.
+          </p>
+          <button id="install" class="primary" type="button" hidden>
+            Install app
+          </button>
+        </details>
+        <button id="logout" type="button" hidden>Sign out</button>
+      </footer>
+    </main>
+  </body>
+</html>

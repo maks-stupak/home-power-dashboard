@@ -1,0 +1,14 @@
+name = "home-power-monitor"
+main = "src/index.mjs"
+compatibility_date = "2026-12-03"
+
+[assets]
+directory = "./web"
+
+[triggers]
+crons = ["*/3 * * * *"]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "home-power-history"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"

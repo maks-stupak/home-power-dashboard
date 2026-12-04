@@ -1,0 +1,169 @@
+/**
+ * @param {D1Database} db
+ * @returns {import("./types.d.ts").Store}
+ */
+export function createStore(db) {
+  /**
+   * @param {string} id
+   * @param {number} timestamp
+   * @param {string} message
+   * @param {string} chatId
+   */
+  function enqueue(id, timestamp, message, chatId) {
+    return db
+      .prepare(
+        "INSERT OR IGNORE INTO outbox (id, ts, message, chat_id) VALUES (?, ?, ?, ?)",
+      )
+      .bind(`${id}:${chatId}`, timestamp, message, chatId);
+  }
+
+  return {
+    latest() {
+      return db
+        .prepare("SELECT ts, state FROM samples ORDER BY ts DESC LIMIT 1")
+        .first();
+    },
+
+    latestBefore(timestamp) {
+      return db
+        .prepare(
+          "SELECT ts, state FROM samples WHERE ts < ? ORDER BY ts DESC LIMIT 1",
+        )
+        .bind(timestamp)
+        .first();
+    },
+
+    offlineSince(timestamp, maxGap) {
+      return db
+        .prepare(
+          `WITH offline_samples AS (
+             SELECT ts, LAG(ts) OVER (ORDER BY ts) AS previous_ts
+             FROM samples
+             WHERE ts <= ? AND ts > COALESCE(
+               (SELECT MAX(ts) FROM samples WHERE ts < ? AND state IS NOT 0), -1
+             )
+           )
+           SELECT MAX(ts) AS since FROM offline_samples
+           WHERE previous_ts IS NULL OR ts - previous_ts > ?`,
+        )
+        .bind(timestamp, timestamp, maxGap)
+        .first("since");
+    },
+
+    async samplesBetween(start, end) {
+      /** @type {D1Result<import("./types.d.ts").Sample>} */
+      const result = await db
+        .prepare(
+          "SELECT ts, state FROM samples WHERE ts BETWEEN ? AND ? ORDER BY ts",
+        )
+        .bind(start, end)
+        .all();
+      return result.results;
+    },
+
+    async samplesBefore(before, limit) {
+      /** @type {D1Result<import("./types.d.ts").Sample>} */
+      const result = await db
+        .prepare(
+          "SELECT ts, state FROM samples WHERE ts < ? ORDER BY ts DESC LIMIT ?",
+        )
+        .bind(before, limit)
+        .all();
+      return result.results.reverse();
+    },
+
+    async setting(name) {
+      const row = await db
+        .prepare("SELECT value FROM settings WHERE name = ?")
+        .bind(name)
+        .first();
+      return /** @type {string | undefined} */ (row?.value);
+    },
+
+    putSetting(name, value) {
+      return db
+        .prepare("INSERT OR REPLACE INTO settings VALUES (?, ?)")
+        .bind(name, value)
+        .run();
+    },
+
+    async claimDashboardRefresh(now) {
+      const { results } = await db
+        .prepare(
+          `INSERT INTO settings VALUES ('dtek_refresh_until', ?)
+         ON CONFLICT(name) DO UPDATE SET value = excluded.value
+         WHERE CAST(settings.value AS INTEGER) <= ?
+         RETURNING name`,
+        )
+        .bind(String(now + 120), now)
+        .all();
+      return results.length > 0;
+    },
+
+    async linkGroup(chatId) {
+      await db
+        .prepare(
+          "INSERT OR IGNORE INTO settings VALUES ('telegram_group_chat_id', ?)",
+        )
+        .bind(chatId)
+        .run();
+      const linked = await db
+        .prepare(
+          "SELECT value FROM settings WHERE name = 'telegram_group_chat_id'",
+        )
+        .first("value");
+      return linked === chatId;
+    },
+
+    async claimDtekUpdate(updateId, now) {
+      const name = `dtek_update:${updateId}`;
+      const [claim] = await db.batch([
+        db
+          .prepare(
+            "INSERT OR IGNORE INTO settings (name, value) VALUES (?, ?) RETURNING name",
+          )
+          .bind(name, String(now)),
+        db
+          .prepare(
+            "DELETE FROM settings WHERE name GLOB 'dtek_update:*' AND CAST(value AS INTEGER) < ?",
+          )
+          .bind(now - 86_400),
+      ]);
+      return claim.results.length > 0;
+    },
+
+    recordSample(timestamp, state, notice, chatId) {
+      const writes = [
+        db
+          .prepare("INSERT OR IGNORE INTO samples VALUES (?, ?)")
+          .bind(timestamp, state),
+      ];
+      if (notice)
+        writes.push(enqueue(`state:${timestamp}`, timestamp, notice, chatId));
+      return db.batch(writes);
+    },
+
+    queueReport(date, timestamp, message, chatId) {
+      return db.batch([
+        enqueue(`report:${date}`, timestamp, message, chatId),
+        db
+          .prepare("INSERT OR REPLACE INTO settings VALUES ('report_date', ?)")
+          .bind(date),
+      ]);
+    },
+
+    async pendingMessages(chatId, includeLegacy) {
+      const { results } = await db
+        .prepare(
+          "SELECT id, message FROM outbox WHERE chat_id = ? OR (? AND chat_id IS NULL) ORDER BY ts, id LIMIT 10",
+        )
+        .bind(chatId, Number(includeLegacy))
+        .all();
+      return /** @type {{ id: string; message: string }[]} */ (results);
+    },
+
+    markDelivered(id) {
+      return db.prepare("DELETE FROM outbox WHERE id = ?").bind(id).run();
+    },
+  };
+}
