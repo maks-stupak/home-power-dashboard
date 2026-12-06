@@ -8,7 +8,8 @@ A Cloudflare Worker checks Tuya every three minutes and stores readings in D1. K
 
 - Telegram alerts when the plug goes offline and comes back online, plus a 24-hour summary at 22:00 Kyiv time.
 - Installable dashboard with current outage duration, recent outages, daily history, and 3-, 7-, and 30-day averages.
-- Optional DTEK address lookup and planned outage windows for Dnipro.
+- Planned DTEK outage windows for today and tomorrow in Dnipro, sourced from YASNO.
+- On-demand DTEK address lookup through GitHub Actions, with the reason, outage start, and estimated restoration time when DTEK publishes them. Available in the PWA and via `/dtek` in Telegram.
 - Optional ESP32 and JBD BMS battery telemetry with a live dashboard card.
 
 ## Telegram commands
