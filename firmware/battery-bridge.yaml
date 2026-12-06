@@ -1,0 +1,116 @@
+esphome:
+  name: home-power-battery
+
+esp32:
+  board: esp32dev
+  flash_size: 4MB
+  framework:
+    type: esp-idf
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/syssi/esphome-jbd-bms
+      ref: 0c4cfbd114f8e96fb824b52e43d2c48b766855ec
+    components: [jbd_bms_ble]
+
+logger:
+  level: INFO
+
+wifi:
+  reboot_timeout: 0s
+
+improv_serial:
+
+http_request:
+  verify_ssl: true
+  timeout: 6s
+  follow_redirects: false
+
+esp32_ble_tracker:
+  scan_parameters:
+    active: false
+
+ble_client:
+  - id: battery_link
+    mac_address: !secret bms_mac
+
+jbd_bms_ble:
+  - id: battery_bms
+    ble_client_id: battery_link
+    auto_retrieve_hardware_version: false
+    update_interval: 15s
+
+globals:
+  - id: last_complete_sample
+    type: uint32_t
+    initial_value: "0"
+
+sensor:
+  - platform: jbd_bms_ble
+    jbd_bms_ble_id: battery_bms
+    state_of_charge:
+      id: battery_charge
+    total_voltage:
+      id: battery_voltage
+    current:
+      id: battery_current
+    capacity_remaining:
+      id: battery_remaining_ah
+    cell_voltage_1:
+      id: cell_1
+    cell_voltage_2:
+      id: cell_2
+    cell_voltage_3:
+      id: cell_3
+    cell_voltage_4:
+      id: cell_4
+      on_value:
+        - lambda: |-
+            if (std::isfinite(x)) id(last_complete_sample) = millis();
+
+interval:
+  - interval: 30s
+    then:
+      - if:
+          condition:
+            and:
+              - wifi.connected:
+              - lambda: |-
+                  return id(last_complete_sample) != 0 &&
+                      millis() - id(last_complete_sample) <= 25000 &&
+                      std::isfinite(id(battery_charge).state) &&
+                      std::isfinite(id(battery_voltage).state) &&
+                      std::isfinite(id(battery_current).state) &&
+                      std::isfinite(id(battery_remaining_ah).state) &&
+                      std::isfinite(id(cell_1).state) && std::isfinite(id(cell_2).state) &&
+                      std::isfinite(id(cell_3).state) && std::isfinite(id(cell_4).state);
+          then:
+            - http_request.post:
+                url: !secret telemetry_url
+                request_headers:
+                  Authorization: !secret telemetry_authorization
+                  Content-Type: application/json
+                json: |-
+                  root["version"] = 1;
+                  root["chargePercent"] = id(battery_charge).state;
+                  root["voltageVolts"] = id(battery_voltage).state;
+                  root["currentAmps"] = id(battery_current).state;
+                  root["remainingAh"] = id(battery_remaining_ah).state;
+                  root["sampleAgeMs"] = millis() - id(last_complete_sample);
+                  auto cells = root["cellVolts"].to<JsonArray>();
+                  cells.add(id(cell_1).state);
+                  cells.add(id(cell_2).state);
+                  cells.add(id(cell_3).state);
+                  cells.add(id(cell_4).state);
+                on_response:
+                  then:
+                    - logger.log:
+                        level: INFO
+                        format: "BMS telemetry HTTP %d"
+                        args: [response->status_code]
+                on_error:
+                  then:
+                    - logger.log:
+                        level: WARN
+                        format: "BMS telemetry HTTPS request failed"

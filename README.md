@@ -8,7 +8,8 @@ A Cloudflare Worker checks Tuya every three minutes and stores readings in D1. K
 
 - Telegram alerts when the plug goes offline and comes back online, plus a 24-hour summary at 22:00 Kyiv time.
 - Installable dashboard with current outage duration, recent outages, daily history, and 3-, 7-, and 30-day averages.
-- Optional DTEK address lookup for Dnipro through GitHub Actions.
+- Optional DTEK address lookup and planned outage windows for Dnipro.
+- Optional ESP32 and JBD BMS battery telemetry with a live dashboard card.
 
 ## Telegram commands
 
@@ -104,3 +105,38 @@ Configure these settings under the repository's **Settings → Secrets and varia
 Keep the production Worker and D1 binding names in the deployment config, and explicitly set `workers_dev` and `preview_urls` to match the live deployment. The deploy job keeps existing Worker variables and secrets. It does not change the Telegram webhook or apply database migrations.
 
 An existing database created before group support needs `migrations/001-outbox-chat-id.sql` once, before deploying the group-capable Worker. New databases include the column in `schema.sql`.
+
+## Battery telemetry
+
+An optional ESP32 bridge reads a compatible four-cell JBD BMS over Bluetooth
+using ESPHome and the pinned JBD component. It polls every 15 seconds and sends
+fresh readings over authenticated HTTPS every 30 seconds. The firmware only
+reads BMS telemetry and runs without Home Assistant, MQTT, or a local server.
+
+1. Apply [the battery migration](migrations/002-battery-samples.sql) to the
+   Worker database, or use `schema.sql` for a new database. For a separate
+   database, apply the migration there and bind it as `BATTERY_DB`.
+2. Set the Worker secret `BMS_INGEST_TOKEN` to a dedicated random device token.
+   A dashboard-only Worker can read a shared `BATTERY_DB` binding while a
+   separate Worker receives readings.
+3. Copy [the ESPHome example secrets](firmware/secrets.example.yaml) to
+   `firmware/secrets.yaml`. Fill in the BMS Bluetooth address, the HTTPS Worker
+   URL ending in `/telemetry`, and the same token prefixed with `Bearer `.
+4. With ESPHome 2026.11.2, build and flash
+   `esphome run firmware/battery-bridge.yaml`. Use ESPHome Web over USB to
+   configure Wi-Fi. The board resumes collection after power returns as soon
+   as Wi-Fi and the BMS are reachable.
+
+The Worker stores charge, voltage, current, remaining capacity, four cell
+voltages, and timestamps. The authenticated dashboard shows the latest reading,
+including charge, charge or discharge mode, power, voltage, current, and
+remaining capacity. Readings are marked outdated after two minutes.
+
+## Planned outages
+
+Set the Worker variable `DTEK_SCHEDULE_GROUP` to the verified DTEK group for the
+building. The Worker fetches public YASNO schedule data for Dnipro. The PWA
+shows today's and tomorrow's planned windows beneath the DTEK address lookup
+with the schedule update time and current or next planned window highlighted.
+Times use `Europe/Kyiv`. The smart plug card shows independently measured
+power status.
