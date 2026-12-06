@@ -1,6 +1,7 @@
 import { sessionResponse, hasSession } from "./dashboard-auth.mjs";
 import { getDashboard } from "./dashboard.mjs";
 import { dailyStatistics } from "./daily-statistics.mjs";
+import { fetchSchedule } from "./dtek-schedule.mjs";
 import { startDtekLookup } from "./dtek-dispatch.mjs";
 
 const privateHeaders = { "cache-control": "no-store" };
@@ -53,10 +54,29 @@ export async function handleDashboard(request, env, store) {
   if (!(await hasSession(request, key))) {
     return new Response(null, { status: 401, headers: privateHeaders });
   }
+  if (url.pathname === "/app/api/dtek-schedule" && request.method === "GET") {
+    const group = env.DTEK_SCHEDULE_GROUP;
+    if (!group || !/^\d{1,2}\.\d{1,2}$/.test(group))
+      return new Response(null, { status: 404, headers: privateHeaders });
+    try {
+      return Response.json(await fetchSchedule(group, Date.now()), {
+        headers: privateHeaders,
+      });
+    } catch {
+      return new Response(null, { status: 503, headers: privateHeaders });
+    }
+  }
   if (url.pathname === "/app/api/dashboard" && request.method === "GET") {
-    return Response.json(await getDashboard(store, now), {
-      headers: privateHeaders,
-    });
+    return Response.json(
+      await getDashboard(
+        store,
+        now,
+        Boolean(env.BATTERY_DB || env.BMS_INGEST_TOKEN),
+      ),
+      {
+        headers: privateHeaders,
+      },
+    );
   }
   if (
     url.pathname === "/app/api/daily-statistics" &&

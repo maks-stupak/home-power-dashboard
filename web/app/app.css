@@ -359,3 +359,75 @@ summary {
     align-items: flex-start;
   }
 }
+
+.battery-overview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0.45rem 0;
+}
+
+#battery-charge {
+  font-size: clamp(2rem, 8vw, 3rem);
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.battery-mode {
+  padding: 0.35rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.battery-level {
+  display: block;
+  width: 100%;
+  height: 0.6rem;
+  accent-color: #72e4a6;
+  margin: 0.75rem 0 1rem;
+}
+
+.battery-details dd {
+  font-size: clamp(1rem, 3vw, 1.3rem);
+  font-variant-numeric: tabular-nums;
+}
+
+.schedule-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.8rem 0;
+}
+
+.schedule-days button[aria-pressed="true"] {
+  border-color: var(--yellow);
+  color: var(--yellow);
+}
+
+.schedule-windows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.schedule-windows li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.6rem;
+  border-top: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+.schedule-windows li[data-highlight] {
+  border-radius: 0.4rem;
+  background: #2c2e31;
+  color: var(--yellow);
+}
+
+.schedule-windows li span {
+  font-size: 0.85rem;
+}

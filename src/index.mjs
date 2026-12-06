@@ -1,3 +1,4 @@
+import { handleBatteryTelemetry } from "./battery-http.mjs";
 import { sample } from "./monitor.mjs";
 import { handleDashboard } from "./dashboard-http.mjs";
 import { createStore } from "./store.mjs";
@@ -14,8 +15,17 @@ const worker = {
   },
 
   fetch(request, env, ctx) {
-    const store = createStore(env.DB);
-    if (new URL(request.url).pathname.startsWith("/app/api/")) {
+    const store = createStore(env.DB, env.BATTERY_DB);
+    const { pathname } = new URL(request.url);
+    if (pathname === "/telemetry") {
+      return handleBatteryTelemetry(
+        request,
+        env.BMS_INGEST_TOKEN,
+        store,
+        Date.now(),
+      );
+    }
+    if (pathname.startsWith("/app/api/")) {
       return handleDashboard(request, env, store);
     }
     return handleTelegram(request, env, store, ctx);

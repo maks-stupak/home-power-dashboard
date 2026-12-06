@@ -1,8 +1,9 @@
 /**
  * @param {D1Database} db
+ * @param {D1Database} [batteryDb]
  * @returns {import("./types.d.ts").Store}
  */
-export function createStore(db) {
+export function createStore(db, batteryDb = db) {
   /**
    * @param {string} id
    * @param {number} timestamp
@@ -18,6 +19,36 @@ export function createStore(db) {
   }
 
   return {
+    recordBatterySample(sample, receivedAt) {
+      return batteryDb
+        .prepare(
+          `INSERT INTO battery_samples
+           (received_at, measured_at, charge_percent, voltage_volts, current_amps, remaining_ah, cell_volts)
+         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        )
+        .bind(
+          receivedAt,
+          receivedAt - sample.sampleAgeMs,
+          sample.chargePercent,
+          sample.voltageVolts,
+          sample.currentAmps,
+          sample.remainingAh,
+          JSON.stringify(sample.cellVolts),
+        )
+        .run();
+    },
+
+    latestBatterySample() {
+      return batteryDb
+        .prepare(
+          `SELECT measured_at AS measuredAt, charge_percent AS chargePercent,
+                voltage_volts AS voltageVolts, current_amps AS currentAmps,
+                remaining_ah AS remainingAh
+         FROM battery_samples ORDER BY received_at DESC, id DESC LIMIT 1`,
+        )
+        .first();
+    },
+
     latest() {
       return db
         .prepare("SELECT ts, state FROM samples ORDER BY ts DESC LIMIT 1")

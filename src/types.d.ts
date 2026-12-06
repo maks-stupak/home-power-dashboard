@@ -10,7 +10,30 @@ export interface Interval {
   to: number;
 }
 
+export interface BatteryTelemetry {
+  version: 1;
+  chargePercent: number;
+  voltageVolts: number;
+  currentAmps: number;
+  remainingAh: number;
+  sampleAgeMs: number;
+  cellVolts: number[];
+}
+
+export interface BatteryReading {
+  measuredAt: number;
+  remainingAh: number;
+  chargePercent: number;
+  voltageVolts: number;
+  currentAmps: number;
+}
+
 export interface Store {
+  recordBatterySample(
+    sample: BatteryTelemetry,
+    receivedAt: number,
+  ): Promise<unknown>;
+  latestBatterySample(): Promise<BatteryReading | null>;
   latest(): Promise<Sample | null>;
   latestBefore(timestamp: number): Promise<Sample | null>;
   offlineSince(timestamp: number, maxGap: number): Promise<number | null>;
@@ -42,6 +65,7 @@ export interface Store {
 
 export interface Env {
   DB: D1Database;
+  BATTERY_DB?: D1Database;
   TUYA_CLIENT_ID: string;
   TUYA_CLIENT_SECRET: string;
   TUYA_DEVICE_ID: string;
@@ -51,5 +75,7 @@ export interface Env {
   DTEK_GITHUB_REPOSITORY?: string;
   DTEK_GITHUB_TOKEN?: string;
   DTEK_RESULT_SECRET?: string;
+  DTEK_SCHEDULE_GROUP?: string;
   PWA_ACCESS_KEY?: string;
+  BMS_INGEST_TOKEN?: string;
 }

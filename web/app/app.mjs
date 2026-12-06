@@ -1,3 +1,5 @@
+import { loadSchedule, resetSchedule } from "./dtek-schedule-view.mjs";
+import { renderBattery } from "./battery-view.mjs";
 import { renderDashboard } from "./dashboard-view.mjs";
 import { renderDailyStatistics } from "./daily-statistics-view.mjs";
 
@@ -16,6 +18,7 @@ const kyivDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Kyiv" });
 
 function showLogin(message = "") {
   dtekPending = false;
+  resetSchedule();
   login.hidden = false;
   dashboard.hidden = true;
   refresh.hidden = true;
@@ -34,6 +37,8 @@ async function loadDashboard() {
     const data = await response.json();
     dtekPending = data.dtekPending;
     renderDashboard(data);
+    renderBattery(data.batteryEnabled, data.battery);
+    void loadSchedule();
     feedback.textContent = "";
     login.hidden = true;
     dashboard.hidden = false;
@@ -123,6 +128,7 @@ async function refreshDtek() {
 
 async function refreshAll() {
   await loadPage();
+  if (!dashboard.hidden) void loadSchedule(true);
   if (!dashboard.hidden) await refreshDtek();
 }
 

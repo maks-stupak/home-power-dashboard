@@ -52,6 +52,46 @@
           <p id="updated" class="muted"></p>
         </section>
 
+        <section
+          id="battery"
+          class="card"
+          aria-labelledby="battery-title"
+          hidden
+        >
+          <h2 id="battery-title">Battery</h2>
+          <div id="battery-metrics" hidden>
+            <div class="battery-overview">
+              <strong id="battery-charge"></strong>
+              <span id="battery-mode" class="battery-mode"></span>
+            </div>
+            <progress
+              id="battery-level"
+              class="battery-level"
+              max="100"
+              aria-label="Battery charge"
+            ></progress>
+            <dl class="metrics battery-details">
+              <div>
+                <dt>Power</dt>
+                <dd id="battery-power"></dd>
+              </div>
+              <div>
+                <dt>Voltage</dt>
+                <dd id="battery-voltage"></dd>
+              </div>
+              <div>
+                <dt>Current</dt>
+                <dd id="battery-current"></dd>
+              </div>
+              <div>
+                <dt>Remaining</dt>
+                <dd id="battery-remaining"></dd>
+              </div>
+            </dl>
+          </div>
+          <p id="battery-status" class="muted" role="status"></p>
+        </section>
+
         <section class="card">
           <div class="utility">
             <h2>DTEK</h2>
@@ -62,6 +102,41 @@
             <dl id="dtek-details" hidden></dl>
           </div>
           <p id="dtek-updated" class="muted"></p>
+        </section>
+
+        <section
+          id="dtek-schedule"
+          class="card"
+          aria-labelledby="schedule-title"
+          hidden
+        >
+          <div class="utility">
+            <h2 id="schedule-title">Planned outages</h2>
+            <span id="schedule-group" class="battery-mode" hidden></span>
+          </div>
+          <div
+            id="schedule-days"
+            class="schedule-days"
+            role="group"
+            aria-label="Schedule date"
+            hidden
+          >
+            <button type="button" data-schedule-day="today" aria-pressed="true">
+              Today
+            </button>
+            <button
+              type="button"
+              data-schedule-day="tomorrow"
+              aria-pressed="false"
+            >
+              Tomorrow
+            </button>
+          </div>
+          <p id="schedule-message" class="muted" role="status"></p>
+          <ul id="schedule-windows" class="schedule-windows"></ul>
+          <p id="schedule-source" class="muted" hidden>
+            Source: YASNO schedule. Actual outages may differ.
+          </p>
         </section>
 
         <section class="card stats">
