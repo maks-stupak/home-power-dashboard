@@ -1,4 +1,4 @@
-# Home Power Monitor
+# Home Power Dashboard
 
 - `src/index.mjs` wires Cloudflare handlers to the store. Keep SQL changes in `src/store.mjs` and schema updates in `schema.sql`.
 - Keep polling and delivery in `src/monitor.mjs`, reporting in `src/report.mjs`, and provider-specific logic in the Tuya and Telegram modules.

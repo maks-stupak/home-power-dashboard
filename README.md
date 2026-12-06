@@ -1,4 +1,4 @@
-# Tuya Power Monitor
+# Home Power Dashboard
 
 Monitor home power outages with a **Tuya or Smart Life Wi-Fi plug**. Get outage alerts in Telegram, view history in an installable web app, and look up published restoration estimates from **DTEK Dnipro**.
 
