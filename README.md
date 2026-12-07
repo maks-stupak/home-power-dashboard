@@ -9,8 +9,8 @@ A Cloudflare Worker checks Tuya every three minutes and stores readings in D1. K
 - Telegram alerts when the plug goes offline and comes back online, plus a 24-hour summary at 22:00 Kyiv time.
 - Installable dashboard with current outage duration, recent outages, daily history, and 3-, 7-, and 30-day averages.
 - Planned DTEK outage windows for today and tomorrow in Dnipro, sourced from YASNO.
-- On-demand DTEK address lookup through GitHub Actions, with the reason, outage start, and estimated restoration time when DTEK publishes them. Available in the PWA and via `/dtek` in Telegram.
-- Optional ESP32 and JBD BMS battery telemetry with a live dashboard card.
+- On-demand DTEK address lookup through GitHub Actions. The PWA and Telegram show the reason, start time, and restoration estimate when published.
+- Optional ESP32 and JBD BMS telemetry with cell-level diagnostics and PWA protection alerts.
 
 ## Telegram commands
 
@@ -48,7 +48,7 @@ If the bot reports that it could not start the lookup, check the Worker's GitHub
 
 Open `/app/` on the Worker's HTTPS origin and unlock it with the configured access key. For a first-use link, append `#key=<access-key>`. The app clears the fragment after reading it and uses an HTTP-only session cookie. Use the browser's home screen or install action to install the dashboard.
 
-The dashboard shares the Worker and D1 database with Telegram. The API exposes current power status, a rolling 24-hour outage summary, and the latest five outage intervals. The main Refresh button and a browser reload refresh both the dashboard and DTEK. GitHub Actions posts DTEK results to a separate authenticated endpoint. A failed refresh leaves the last successful response visible with its check time. Dashboard refreshes use headless Chrome on the third attempt if the direct HTTP requests fail. Telegram requests continue to use direct HTTP. The service worker caches only the app shell.
+The dashboard shares the Worker and D1 database with Telegram. The API exposes current power status, a rolling 24-hour outage summary, and outage history grouped by Kyiv date. The main Refresh button and a browser reload refresh both the dashboard and DTEK. GitHub Actions posts DTEK results to a separate authenticated endpoint. A failed refresh leaves the last successful response visible with its check time. Dashboard refreshes use headless Chrome on the third attempt if the direct HTTP requests fail. Telegram requests continue to use direct HTTP. The service worker caches only the app shell.
 
 Set `PWA_ACCESS_KEY` and `DTEK_RESULT_SECRET` to independently generated random secrets in the Worker. Add the same `DTEK_RESULT_SECRET` as a GitHub Actions secret and set the repository variable `DTEK_RESULT_URL` to the full Worker URL ending in `/app/api/dtek-result`. Include the `[assets]` section from `wrangler.example.toml` in your deployment configuration.
 
@@ -92,7 +92,6 @@ Run `npm run format` to apply Prettier before committing. TypeScript checks the 
 ## Continuous deployment
 
 An optional production workflow can pass a Telegram chat ID through GitHub Actions. Use a separate private repository for your household deployment so that its workflow inputs and logs stay private.
-
 After the checks pass on a push to `main`, the same workflow deploys the current head to Cloudflare if the production deployment variables are configured. Pull requests run checks only. Use the manual deployment steps while automatic deployment is unconfigured.
 
 Configure these settings under the repository's **Settings → Secrets and variables → Actions**.
@@ -114,9 +113,7 @@ using ESPHome and the pinned JBD component. It polls every 15 seconds and sends
 fresh readings over authenticated HTTPS every 30 seconds. The firmware only
 reads BMS telemetry and runs without Home Assistant, MQTT, or a local server.
 
-1. Apply [the battery migration](migrations/002-battery-samples.sql) to the
-   Worker database, or use `schema.sql` for a new database. For a separate
-   database, apply the migration there and bind it as `BATTERY_DB`.
+1. Use `schema.sql` for a new database. For an existing deployment, apply any missing battery migrations in order: [002](migrations/002-battery-samples.sql), [003](migrations/003-battery-diagnostics.sql), and [004](migrations/004-battery-cell-spread.sql). Bind a dedicated battery database as `BATTERY_DB` if you use one.
 2. Set the Worker secret `BMS_INGEST_TOKEN` to a dedicated random device token.
    A dashboard-only Worker can read a shared `BATTERY_DB` binding while a
    separate Worker receives readings.
@@ -131,7 +128,16 @@ reads BMS telemetry and runs without Home Assistant, MQTT, or a local server.
 The Worker stores charge, voltage, current, remaining capacity, four cell
 voltages, and timestamps. The authenticated dashboard shows the latest reading,
 including charge, charge or discharge mode, power, voltage, current, and
-remaining capacity. Readings are marked outdated after two minutes.
+remaining capacity. Readings are marked outdated after two minutes. Open
+**View BMS details** for individual cell voltages, their current spread in volts
+and the lowest and highest spread across retained samples.
+Active protection flags are highlighted and a **B** marks cells currently balancing. The current
+bridge firmware also reports balancing, cycle count, the first reported
+temperature, MOS status and protection flags when the BMS provides them.
+Previously stored readings still show cell voltages.
+
+The **Outage history** section shows up to three dates with recorded outages on
+each page. Use **Older** and **Newer** to move between pages.
 
 ## Planned outages
 
@@ -141,3 +147,17 @@ shows today's and tomorrow's planned windows beneath the DTEK address lookup
 with the schedule update time and current or next planned window highlighted.
 Times use `Europe/Kyiv`. The smart plug card shows independently measured
 power status.
+
+## Battery alerts
+
+Apply [migration 005](migrations/005-battery-push.sql) to an existing battery database. A database initialized with the current `schema.sql` already has the subscription table.
+Set `PUSH_PUBLIC_KEY`, `PUSH_PRIVATE_KEY`, and `PUSH_SUBJECT` on the dashboard
+and telemetry Workers, using the same long-lived VAPID key pair and subject.
+Use a contact email with a `mailto:` prefix or a public HTTPS contact page.
+Keep the private key in Workers Secrets. If the Workers are separate, point
+them to the same battery database.
+
+Open the authenticated PWA, select **Enable battery alerts** on each device, and use **Send test alert** to verify delivery.
+A newly active BMS protection flag triggers one push. A second push is sent
+when all flags have cleared. The dashboard highlights active protections in red,
+low charge (20% or below) in yellow, and old or missing BMS readings in gray.
