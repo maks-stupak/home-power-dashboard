@@ -10,7 +10,17 @@ export interface Interval {
   to: number;
 }
 
+export interface BatteryDiagnostics {
+  cycles?: number;
+  temperatureC?: number;
+  balanceMask?: number;
+  mosMask?: number;
+  protectionMask?: number;
+  heating?: boolean;
+}
+
 export interface BatteryTelemetry {
+  diagnostics?: BatteryDiagnostics;
   version: 1;
   chargePercent: number;
   voltageVolts: number;
@@ -21,6 +31,10 @@ export interface BatteryTelemetry {
 }
 
 export interface BatteryReading {
+  cellVolts: number[];
+  diagnostics: BatteryDiagnostics | null;
+  minSpreadMv: number;
+  maxSpreadMv: number;
   measuredAt: number;
   remainingAh: number;
   chargePercent: number;
@@ -32,7 +46,7 @@ export interface Store {
   recordBatterySample(
     sample: BatteryTelemetry,
     receivedAt: number,
-  ): Promise<unknown>;
+  ): Promise<number | null>;
   latestBatterySample(): Promise<BatteryReading | null>;
   latest(): Promise<Sample | null>;
   latestBefore(timestamp: number): Promise<Sample | null>;
@@ -78,4 +92,7 @@ export interface Env {
   DTEK_SCHEDULE_GROUP?: string;
   PWA_ACCESS_KEY?: string;
   BMS_INGEST_TOKEN?: string;
+  PUSH_PUBLIC_KEY?: string;
+  PUSH_PRIVATE_KEY?: string;
+  PUSH_SUBJECT?: string;
 }

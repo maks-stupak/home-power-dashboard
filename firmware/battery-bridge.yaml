@@ -57,6 +57,16 @@ sensor:
       id: battery_current
     capacity_remaining:
       id: battery_remaining_ah
+    charging_cycles:
+      id: battery_cycles
+    temperature_1:
+      id: battery_temperature
+    balancer_status_bitmask:
+      id: battery_balancer
+    operation_status_bitmask:
+      id: battery_mos
+    errors_bitmask:
+      id: battery_protection
     cell_voltage_1:
       id: cell_1
     cell_voltage_2:
@@ -98,6 +108,17 @@ interval:
                   root["currentAmps"] = id(battery_current).state;
                   root["remainingAh"] = id(battery_remaining_ah).state;
                   root["sampleAgeMs"] = millis() - id(last_complete_sample);
+                  auto diagnostics = root["diagnostics"].to<JsonObject>();
+                  if (std::isfinite(id(battery_cycles).state))
+                    diagnostics["cycles"] = static_cast<unsigned>(id(battery_cycles).state);
+                  if (std::isfinite(id(battery_temperature).state))
+                    diagnostics["temperatureC"] = id(battery_temperature).state;
+                  if (std::isfinite(id(battery_balancer).state))
+                    diagnostics["balanceMask"] = static_cast<unsigned>(id(battery_balancer).state);
+                  if (std::isfinite(id(battery_mos).state))
+                    diagnostics["mosMask"] = static_cast<unsigned>(id(battery_mos).state);
+                  if (std::isfinite(id(battery_protection).state))
+                    diagnostics["protectionMask"] = static_cast<unsigned>(id(battery_protection).state);
                   auto cells = root["cellVolts"].to<JsonArray>();
                   cells.add(id(cell_1).state);
                   cells.add(id(cell_2).state);

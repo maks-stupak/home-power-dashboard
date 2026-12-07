@@ -69,8 +69,7 @@ function renderDtek(snapshot, pending, refreshFailed) {
   byId("refresh-dtek").disabled = pending;
 }
 
-function renderHistory(history) {
-  const target = byId("intervals");
+export function renderHistory(history, target) {
   target.replaceChildren();
   if (!history.length) {
     const empty = document.createElement("p");
@@ -137,6 +136,5 @@ export function renderDashboard(data) {
     : "—";
   byId("history-window").textContent =
     `${dateAndTime.format(data.windowStart * 1000)} → ${dateAndTime.format(data.windowEnd * 1000)}`;
-  renderHistory(data.history ?? data.intervals);
   renderDtek(data.dtek, data.dtekPending, data.dtekRefreshFailed);
 }

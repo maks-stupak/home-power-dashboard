@@ -31,5 +31,8 @@
     "miniflare": {
       "ws": "8.23.1"
     }
+  },
+  "dependencies": {
+    "@block65/webcrypto-web-push": "2.0.0"
   }
 }

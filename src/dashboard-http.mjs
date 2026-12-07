@@ -1,6 +1,8 @@
+import { handlePush } from "./battery-push.mjs";
 import { sessionResponse, hasSession } from "./dashboard-auth.mjs";
 import { getDashboard } from "./dashboard.mjs";
 import { dailyStatistics } from "./daily-statistics.mjs";
+import { outageDaysPage } from "./report.mjs";
 import { fetchSchedule } from "./dtek-schedule.mjs";
 import { startDtekLookup } from "./dtek-dispatch.mjs";
 
@@ -53,6 +55,19 @@ export async function handleDashboard(request, env, store) {
   }
   if (!(await hasSession(request, key))) {
     return new Response(null, { status: 401, headers: privateHeaders });
+  }
+  if (url.pathname === "/app/api/battery-push") return handlePush(request, env);
+  if (url.pathname === "/app/api/outages" && request.method === "GET") {
+    const before = url.searchParams.get("before");
+    const cursor = before === null ? undefined : Number(before);
+    if (
+      cursor !== undefined &&
+      (!Number.isSafeInteger(cursor) || cursor <= 0 || cursor > now)
+    )
+      return new Response(null, { status: 400, headers: privateHeaders });
+    return Response.json(await outageDaysPage(store, now, cursor), {
+      headers: privateHeaders,
+    });
   }
   if (url.pathname === "/app/api/dtek-schedule" && request.method === "GET") {
     const group = env.DTEK_SCHEDULE_GROUP;

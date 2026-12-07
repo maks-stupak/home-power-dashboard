@@ -431,3 +431,57 @@ summary {
 .schedule-windows li span {
   font-size: 0.85rem;
 }
+
+.dashboard-details {
+  margin-top: 0.85rem;
+}
+
+.dashboard-details summary {
+  color: var(--yellow);
+  cursor: pointer;
+  padding: 0.45rem 0;
+}
+
+#battery-telemetry [data-alert] {
+  color: #ff937e;
+  border-inline-start: 3px solid currentColor;
+  padding-inline-start: 0.65rem;
+}
+
+.balance-badge {
+  display: inline-grid;
+  place-items: center;
+  width: 1.35rem;
+  height: 1.35rem;
+  margin-inline-start: 0.45rem;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  color: #72e4a6;
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.battery-condition {
+  margin: 0.8rem 0 0.25rem;
+  font-weight: 700;
+  color: var(--muted);
+}
+
+.battery-condition[data-tone="normal"] {
+  color: #72e4a6;
+}
+
+.battery-condition[data-tone="warning"] {
+  color: var(--yellow);
+}
+
+.battery-condition[data-tone="danger"] {
+  color: #ff937e;
+}
+
+.outage-pagination {
+  display: flex;
+  gap: 0.6rem;
+  margin-top: 0.8rem;
+}

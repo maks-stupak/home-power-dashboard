@@ -2,6 +2,7 @@ import {
   dayStart,
   duration,
   localTime,
+  localDate,
   MAX_GAP,
   shortDate,
 } from "./domain.mjs";
@@ -81,13 +82,48 @@ export async function summarizeOutages(store, start, end) {
 
 /** @param {Pick<import("./types.d.ts").Store, "samplesBefore">} store @param {number} now */
 export async function recentOutages(store, now) {
+  return (await outagePage(store, now, 5)).intervals;
+}
+
+/**
+ * @param {Pick<import("./types.d.ts").Store, "samplesBefore">} store
+ * @param {number} end
+ * @param {number} limit
+ * @param {number} [cursor]
+ */
+export async function outagePage(store, end, limit, cursor) {
+  const recent = await scanOutages(
+    store,
+    end,
+    cursor,
+    (intervals) => intervals.length > limit,
+  );
+  const intervals = recent.slice(-limit);
+  return {
+    intervals,
+    nextCursor: recent.length > limit ? intervals[0].from : null,
+  };
+}
+
+/** @param {Interval} interval */
+const outageDate = ({ from }) => localDate.format(from * 1000);
+
+/** @param {Interval[]} intervals */
+const outageDates = (intervals) => [...new Set(intervals.map(outageDate))];
+
+/**
+ * @param {Pick<import("./types.d.ts").Store, "samplesBefore">} store
+ * @param {number} end
+ * @param {number | undefined} cursor
+ * @param {(intervals: Interval[]) => boolean} complete
+ */
+async function scanOutages(store, end, cursor, complete) {
   const pageSize = 512;
-  const limit = 5;
-  let boundary = now;
-  let before = now + 1;
+  let boundary = cursor ?? end;
+  let before = cursor ?? end + 1;
   /** @type {Interval[]} */
   let recent = [];
-  while (recent.length <= limit) {
+  while (!complete(recent)) {
     const rows = await store.samplesBefore(before, pageSize);
     const first = rows[0];
     if (!first) break;
@@ -99,7 +135,31 @@ export async function recentOutages(store, now) {
     boundary = first.ts;
     before = first.ts;
   }
-  return recent.slice(-limit);
+  return recent;
+}
+
+/**
+ * @param {Pick<import("./types.d.ts").Store, "samplesBefore">} store
+ * @param {number} end
+ * @param {number} [cursor]
+ */
+export async function outageDaysPage(store, end, cursor) {
+  const days = 3;
+  const recent = await scanOutages(
+    store,
+    end,
+    cursor,
+    (intervals) => outageDates(intervals).length > days,
+  );
+  const dates = outageDates(recent);
+  const visibleDates = new Set(dates.slice(-days));
+  const intervals = recent.filter((interval) =>
+    visibleDates.has(outageDate(interval)),
+  );
+  return {
+    intervals,
+    nextCursor: dates.length > days ? intervals[0].from : null,
+  };
 }
 
 /**

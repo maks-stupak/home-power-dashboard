@@ -1,3 +1,6 @@
+import { batteryCondition } from "./battery-condition.mjs";
+import { renderBatteryDetails } from "./battery-details-view.mjs";
+
 const byId = (id) => document.getElementById(id);
 const measuredTime = new Intl.DateTimeFormat("en-GB", {
   timeZone: "Europe/Kyiv",
@@ -9,8 +12,13 @@ const measuredTime = new Intl.DateTimeFormat("en-GB", {
 
 export function renderBattery(enabled, reading) {
   byId("battery").hidden = !enabled;
+  renderBatteryDetails(enabled ? reading : null);
   byId("battery-metrics").hidden = !reading;
   const status = byId("battery-status");
+  const condition = byId("battery-condition");
+  const { tone, text } = batteryCondition(reading);
+  condition.textContent = text;
+  condition.dataset.tone = tone;
 
   if (!reading) {
     status.textContent = "Waiting for the first battery reading.";

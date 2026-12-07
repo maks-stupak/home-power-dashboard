@@ -19,12 +19,12 @@ export function createStore(db, batteryDb = db) {
   }
 
   return {
-    recordBatterySample(sample, receivedAt) {
-      return batteryDb
+    async recordBatterySample(sample, receivedAt) {
+      const insert = batteryDb
         .prepare(
           `INSERT INTO battery_samples
-           (received_at, measured_at, charge_percent, voltage_volts, current_amps, remaining_ah, cell_volts)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+           (received_at, measured_at, charge_percent, voltage_volts, current_amps, remaining_ah, cell_volts, diagnostics)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .bind(
           receivedAt,
@@ -34,19 +34,45 @@ export function createStore(db, batteryDb = db) {
           sample.currentAmps,
           sample.remainingAh,
           JSON.stringify(sample.cellVolts),
-        )
-        .run();
+          sample.diagnostics ? JSON.stringify(sample.diagnostics) : null,
+        );
+      if (sample.diagnostics?.protectionMask === undefined) {
+        await insert.run();
+        return null;
+      }
+      const previous = batteryDb.prepare(
+        `SELECT json_extract(diagnostics, '$.protectionMask') AS mask
+         FROM battery_samples
+         WHERE json_type(diagnostics, '$.protectionMask') = 'integer'
+         ORDER BY received_at DESC, id DESC LIMIT 1`,
+      );
+      /** @type {D1Result<{ mask: number }>[]} */
+      const results = await batteryDb.batch([previous, insert]);
+      const [result] = results;
+      return result.results[0]?.mask ?? null;
     },
 
-    latestBatterySample() {
-      return batteryDb
+    async latestBatterySample() {
+      const row = await batteryDb
         .prepare(
           `SELECT measured_at AS measuredAt, charge_percent AS chargePercent,
                 voltage_volts AS voltageVolts, current_amps AS currentAmps,
-                remaining_ah AS remainingAh
+                remaining_ah AS remainingAh, cell_volts AS cells, diagnostics,
+                (SELECT MIN(spread_mv) FROM battery_cell_spreads) AS minSpreadMv,
+                (SELECT MAX(spread_mv) FROM battery_cell_spreads) AS maxSpreadMv
          FROM battery_samples ORDER BY received_at DESC, id DESC LIMIT 1`,
         )
         .first();
+      if (!row) return null;
+      const { cells, diagnostics, ...reading } =
+        /** @type {Omit<import("./types.d.ts").BatteryReading, "cellVolts" | "diagnostics"> & {cells: string, diagnostics: string | null}} */ (
+          row
+        );
+      return {
+        ...reading,
+        cellVolts: JSON.parse(cells),
+        diagnostics: diagnostics ? JSON.parse(diagnostics) : null,
+      };
     },
 
     latest() {

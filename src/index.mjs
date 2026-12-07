@@ -1,3 +1,4 @@
+import { deliverBatteryPush } from "./battery-push.mjs";
 import { handleBatteryTelemetry } from "./battery-http.mjs";
 import { sample } from "./monitor.mjs";
 import { handleDashboard } from "./dashboard-http.mjs";
@@ -23,6 +24,9 @@ const worker = {
         env.BMS_INGEST_TOKEN,
         store,
         Date.now(),
+        env.PUSH_PUBLIC_KEY && env.PUSH_PRIVATE_KEY && env.PUSH_SUBJECT
+          ? (message) => ctx.waitUntil(deliverBatteryPush(env, message))
+          : undefined,
       );
     }
     if (pathname.startsWith("/app/api/")) {

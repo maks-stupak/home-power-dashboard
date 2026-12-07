@@ -1,4 +1,9 @@
 import { loadSchedule, resetSchedule } from "./dtek-schedule-view.mjs";
+import { initBatteryPush, hideBatteryPush } from "./battery-push-view.mjs";
+import {
+  refreshOutageHistory,
+  resetOutageHistory,
+} from "./outage-history-view.mjs";
 import { renderBattery } from "./battery-view.mjs";
 import { renderDashboard } from "./dashboard-view.mjs";
 import { renderDailyStatistics } from "./daily-statistics-view.mjs";
@@ -19,6 +24,8 @@ const kyivDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Kyiv" });
 function showLogin(message = "") {
   dtekPending = false;
   resetSchedule();
+  hideBatteryPush();
+  resetOutageHistory();
   login.hidden = false;
   dashboard.hidden = true;
   refresh.hidden = true;
@@ -37,7 +44,9 @@ async function loadDashboard() {
     const data = await response.json();
     dtekPending = data.dtekPending;
     renderDashboard(data);
+    void refreshOutageHistory();
     renderBattery(data.batteryEnabled, data.battery);
+    if (data.batteryEnabled) void initBatteryPush();
     void loadSchedule();
     feedback.textContent = "";
     login.hidden = true;

@@ -89,7 +89,30 @@
               </div>
             </dl>
           </div>
+          <p id="battery-condition" class="battery-condition"></p>
           <p id="battery-status" class="muted" role="status"></p>
+          <button id="battery-notifications" type="button" hidden>
+            Enable battery alerts
+          </button>
+          <p
+            id="battery-notifications-status"
+            class="muted"
+            role="status"
+            hidden
+          ></p>
+          <button id="battery-notifications-test" type="button" hidden>
+            Send test alert
+          </button>
+          <details id="battery-telemetry" class="dashboard-details" hidden>
+            <summary>View BMS details</summary>
+            <dl id="battery-cell-stats" class="metrics battery-details"></dl>
+            <ul
+              id="battery-cells"
+              class="schedule-windows"
+              aria-label="Cell voltages"
+            ></ul>
+            <dl id="battery-diagnostics" class="metrics battery-details"></dl>
+          </details>
         </section>
 
         <section class="card">
@@ -154,9 +177,18 @@
           </dl>
         </section>
 
-        <section class="card stats">
-          <h2>Last 5 outages</h2>
+        <section class="card stats" aria-labelledby="outage-history-title">
+          <h2 id="outage-history-title">Outage history</h2>
+          <p id="outage-history-status" class="muted" role="status"></p>
           <div id="intervals"></div>
+          <nav class="outage-pagination" aria-label="Outage history pages">
+            <button type="button" id="outage-history-newer" disabled>
+              Newer
+            </button>
+            <button type="button" id="outage-history-older" disabled>
+              Older
+            </button>
+          </nav>
         </section>
 
         <section class="card stats" aria-labelledby="daily-statistics-title">
