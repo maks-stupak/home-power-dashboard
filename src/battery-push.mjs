@@ -1,4 +1,5 @@
 import { buildPushPayload } from "@block65/webcrypto-web-push";
+import { pushAuthorization } from "./push-authorization.mjs";
 
 /** @typedef {import("@block65/webcrypto-web-push").PushSubscription} Subscription */
 /** @typedef {import("./types.d.ts").Env} Env */
@@ -67,18 +68,27 @@ const remove = (db, endpoint) =>
 /** @param {Env} env @param {Subscription} sub @param {{ title: string, body: string }} message */
 async function send(env, sub, message) {
   const db = env.BATTERY_DB ?? env.DB;
+  const { publicKey, privateKey, subject } = vapid(env);
+  if (!publicKey || !privateKey || !subject) return false;
+  const keys = { publicKey, privateKey, subject };
   const payload = await buildPushPayload(
     { data: message, options: { ttl: 600, urgency: "high" } },
     sub,
-    vapid(env),
+    keys,
   );
   const response = await fetch(sub.endpoint, {
     ...payload,
-    redirect: "error",
+    headers: {
+      ...payload.headers,
+      authorization: await pushAuthorization(sub.endpoint, keys),
+    },
+    redirect: "manual",
     signal: AbortSignal.timeout(5000),
   });
   if (response.status === 404 || response.status === 410)
     await remove(db, sub.endpoint);
+  if (!response.ok)
+    console.warn("Battery push provider returned", response.status);
   return response.ok;
 }
 
@@ -134,7 +144,11 @@ export async function handlePush(request, env) {
         body: "Test notification. Battery alerts are enabled on this device.",
       });
       return respond(ok ? 204 : 503);
-    } catch {
+    } catch (error) {
+      console.warn(
+        "Battery push exception",
+        error instanceof Error ? error.name : "unknown",
+      );
       return respond(503);
     }
   }
