@@ -1,3 +1,4 @@
+import { handleBridgeControl } from "./battery-bridge-http.mjs";
 import { handlePush } from "./battery-push.mjs";
 import { sessionResponse, hasSession } from "./dashboard-auth.mjs";
 import { getDashboard } from "./dashboard.mjs";
@@ -55,6 +56,11 @@ export async function handleDashboard(request, env, store) {
   }
   if (!(await hasSession(request, key))) {
     return new Response(null, { status: 401, headers: privateHeaders });
+  }
+  if (url.pathname === "/app/api/battery-bridge") {
+    if (!env.BATTERY_DB && !env.BMS_INGEST_TOKEN)
+      return new Response(null, { status: 404, headers: privateHeaders });
+    return handleBridgeControl(request, env.BATTERY_DB ?? env.DB, now);
   }
   if (url.pathname === "/app/api/battery-push") return handlePush(request, env);
   if (url.pathname === "/app/api/outages" && request.method === "GET") {

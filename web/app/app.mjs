@@ -1,3 +1,4 @@
+import { loadBridge, resetBridge } from "./battery-bridge-view.mjs";
 import { loadSchedule, resetSchedule } from "./dtek-schedule-view.mjs";
 import { initBatteryPush, hideBatteryPush } from "./battery-push-view.mjs";
 import {
@@ -24,6 +25,7 @@ const kyivDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Kyiv" });
 function showLogin(message = "") {
   dtekPending = false;
   resetSchedule();
+  resetBridge();
   hideBatteryPush();
   resetOutageHistory();
   login.hidden = false;
@@ -46,7 +48,10 @@ async function loadDashboard() {
     renderDashboard(data);
     void refreshOutageHistory();
     renderBattery(data.batteryEnabled, data.battery);
-    if (data.batteryEnabled) void initBatteryPush();
+    if (data.batteryEnabled) {
+      void initBatteryPush();
+      void loadBridge();
+    }
     void loadSchedule();
     feedback.textContent = "";
     login.hidden = true;

@@ -1,9 +1,10 @@
-const cacheName = "home-power-shell-v18";
+const cacheName = "home-power-shell-v19";
 const shell = [
   "/app/",
   "/app/app.css",
   "/app/app.mjs",
   "/app/battery-view.mjs",
+  "/app/battery-bridge-view.mjs",
   "/app/battery-condition.mjs",
   "/app/battery-push-view.mjs",
   "/app/battery-details-view.mjs",

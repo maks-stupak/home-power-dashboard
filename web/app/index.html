@@ -103,6 +103,18 @@
           <button id="battery-notifications-test" type="button" hidden>
             Send test alert
           </button>
+          <section
+            id="battery-bridge"
+            class="dashboard-details"
+            aria-labelledby="battery-bridge-title"
+            hidden
+          >
+            <h3 id="battery-bridge-title">BMS connection</h3>
+            <p id="battery-bridge-status" role="status"></p>
+            <button id="battery-bridge-action" type="button">
+              Pause Bluetooth for 10 min
+            </button>
+          </section>
           <details id="battery-telemetry" class="dashboard-details" hidden>
             <summary>View BMS details</summary>
             <dl id="battery-cell-stats" class="metrics battery-details"></dl>

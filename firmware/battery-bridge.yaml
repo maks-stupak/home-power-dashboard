@@ -42,6 +42,9 @@ jbd_bms_ble:
     update_interval: 15s
 
 globals:
+  - id: pause_deadline
+    type: uint32_t
+    initial_value: "0"
   - id: last_complete_sample
     type: uint32_t
     initial_value: "0"
@@ -80,6 +83,54 @@ sensor:
             if (std::isfinite(x)) id(last_complete_sample) = millis();
 
 interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          if (id(pause_deadline) != 0 && static_cast<int32_t>(millis() - id(pause_deadline)) >= 0) {
+            id(pause_deadline) = 0;
+            id(last_complete_sample) = 0;
+            id(battery_link).set_enabled(true);
+          }
+  - interval: 15s
+    then:
+      - if:
+          condition: wifi.connected
+          then:
+            - http_request.post:
+                url: !secret bridge_control_url
+                body: !lambda |-
+                  if (!id(battery_link).enabled &&
+                      id(battery_link).state() == esp32_ble_tracker::ClientState::IDLE)
+                    return std::string("paused");
+                  return std::string(id(battery_link).enabled && id(battery_link).connected()
+                                      ? "connected" : "reconnecting");
+                request_headers:
+                  Authorization: !secret telemetry_authorization
+                  Content-Type: text/plain
+                capture_response: true
+                max_response_buffer_size: 8
+                on_response:
+                  then:
+                    - lambda: |-
+                        if (response->status_code != 200 || body.empty() || body.size() > 3) return;
+                        unsigned seconds = 0;
+                        for (char digit : body) {
+                          if (digit < '0' || digit > '9') return;
+                          seconds = seconds * 10 + (digit - '0');
+                        }
+                        if (seconds > 600) return;
+                        if (seconds == 0) {
+                          if (id(pause_deadline) != 0) id(last_complete_sample) = 0;
+                          id(pause_deadline) = 0;
+                          id(battery_link).set_enabled(true);
+                        } else {
+                          const uint32_t candidate = millis() + seconds * 1000;
+                          if (id(pause_deadline) == 0 ||
+                              static_cast<int32_t>(candidate - id(pause_deadline)) < 0)
+                            id(pause_deadline) = candidate;
+                          id(last_complete_sample) = 0;
+                          id(battery_link).set_enabled(false);
+                        }
   - interval: 30s
     then:
       - if:
@@ -87,7 +138,7 @@ interval:
             and:
               - wifi.connected:
               - lambda: |-
-                  return id(last_complete_sample) != 0 &&
+                  return id(battery_link).enabled && id(last_complete_sample) != 0 &&
                       millis() - id(last_complete_sample) <= 25000 &&
                       std::isfinite(id(battery_charge).state) &&
                       std::isfinite(id(battery_voltage).state) &&

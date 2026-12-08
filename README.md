@@ -161,3 +161,12 @@ Open the authenticated PWA, select **Enable battery alerts** on each device, and
 A newly active BMS protection flag triggers one push. A second push is sent
 when all flags have cleared. The dashboard highlights active protections in red,
 low charge (20% or below) in yellow, and old or missing BMS readings in gray.
+
+## Pause the BMS connection
+
+Apply migration 006 to the battery database. Set `bridge_control_url` in the
+ESPHome secrets to the telemetry URL with `/bridge` appended. The ESP32
+checks for commands over HTTPS every 15 seconds. **Pause Bluetooth for 10 min**
+temporarily releases the BLE link. Once Home Power confirms the pause, open the
+battery manufacturer's app. Close it before resuming, so the bridge can reconnect.
+The timer runs on the bridge and the commands only affect its BLE connection.

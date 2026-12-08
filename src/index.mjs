@@ -1,3 +1,4 @@
+import { bridgeHeartbeat } from "./battery-bridge-http.mjs";
 import { deliverBatteryPush } from "./battery-push.mjs";
 import { handleBatteryTelemetry } from "./battery-http.mjs";
 import { sample } from "./monitor.mjs";
@@ -18,6 +19,14 @@ const worker = {
   fetch(request, env, ctx) {
     const store = createStore(env.DB, env.BATTERY_DB);
     const { pathname } = new URL(request.url);
+    if (pathname === "/telemetry/bridge") {
+      return bridgeHeartbeat(
+        request,
+        env.BMS_INGEST_TOKEN,
+        env.BATTERY_DB ?? env.DB,
+        Math.floor(Date.now() / 1000),
+      );
+    }
     if (pathname === "/telemetry") {
       return handleBatteryTelemetry(
         request,
