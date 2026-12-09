@@ -1,3 +1,4 @@
+import { refreshLivePower } from "./live-power.mjs";
 import { handleBridgeControl } from "./battery-bridge-http.mjs";
 import { handlePush } from "./battery-push.mjs";
 import { sessionResponse, hasSession } from "./dashboard-auth.mjs";
@@ -57,6 +58,8 @@ export async function handleDashboard(request, env, store) {
   if (!(await hasSession(request, key))) {
     return new Response(null, { status: 401, headers: privateHeaders });
   }
+  if (url.pathname === "/app/api/power/refresh" && request.method === "POST")
+    return refreshLivePower(env, store, now);
   if (url.pathname === "/app/api/battery-bridge") {
     if (!env.BATTERY_DB && !env.BMS_INGEST_TOKEN)
       return new Response(null, { status: 404, headers: privateHeaders });

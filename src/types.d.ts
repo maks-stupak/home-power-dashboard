@@ -56,6 +56,7 @@ export interface Store {
   setting(name: string): Promise<string | undefined>;
   putSetting(name: string, value: string): Promise<unknown>;
   claimDashboardRefresh(now: number): Promise<boolean>;
+  claimLivePowerRefresh(now: number): Promise<boolean>;
   linkGroup(chatId: string): Promise<boolean>;
   claimDtekUpdate(updateId: number, now: number): Promise<boolean>;
   recordSample(

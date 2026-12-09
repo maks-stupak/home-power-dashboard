@@ -144,6 +144,25 @@ export function createStore(db, batteryDb = db) {
         .run();
     },
 
+    async claimLivePowerRefresh(now) {
+      const day = Math.floor(now / 86400);
+      const { results } = await db
+        .prepare(
+          `INSERT INTO settings (name, value)
+         VALUES ('tuya_live_budget', json_object('day', ?, 'at', ?, 'count', 1))
+         ON CONFLICT(name) DO UPDATE SET value = json_object(
+           'day', excluded.value ->> 'day', 'at', excluded.value ->> 'at',
+           'count', CASE WHEN settings.value ->> 'day' = excluded.value ->> 'day'
+                        THEN (settings.value ->> 'count') + 1 ELSE 1 END)
+         WHERE (settings.value ->> 'at') <= ?
+           AND ((settings.value ->> 'day') <> ? OR (settings.value ->> 'count') < 60)
+         RETURNING name`,
+        )
+        .bind(day, now, now - 60, day)
+        .all();
+      return results.length > 0;
+    },
+
     async claimDashboardRefresh(now) {
       const { results } = await db
         .prepare(

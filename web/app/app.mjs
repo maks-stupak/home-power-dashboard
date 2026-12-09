@@ -16,7 +16,7 @@ const feedback = byId("feedback");
 const refresh = byId("refresh");
 const logout = byId("logout");
 const dtekButton = byId("refresh-dtek");
-let refreshing = false;
+let dashboardRequest;
 let dtekPending = false;
 let statisticsDate;
 let loadingStatistics = false;
@@ -35,9 +35,14 @@ function showLogin(message = "") {
   feedback.textContent = message;
 }
 
-async function loadDashboard() {
-  if (refreshing) return;
-  refreshing = true;
+function loadDashboard() {
+  dashboardRequest ??= requestDashboard().finally(() => {
+    dashboardRequest = undefined;
+  });
+  return dashboardRequest;
+}
+
+async function requestDashboard() {
   refresh.disabled = true;
   try {
     const response = await fetch("/app/api/dashboard", { cache: "no-store" });
@@ -70,7 +75,6 @@ async function loadDashboard() {
       : "Can't refresh. Showing the last loaded readings.";
     refresh.hidden = false;
   } finally {
-    refreshing = false;
     refresh.disabled = false;
   }
 }
@@ -94,9 +98,30 @@ async function loadStatistics() {
   }
 }
 
+let checkingPower = false;
+async function refreshPower() {
+  if (dashboard.hidden || checkingPower) return;
+  checkingPower = true;
+  const checkStatus = byId("power-refresh-status");
+  checkStatus.textContent = "Checking smart plug...";
+  try {
+    const response = await fetch("/app/api/power/refresh", { method: "POST" });
+    if (response.status === 401) return showLogin();
+    if (!response.ok) throw new Error("Live check unavailable");
+    await dashboardRequest;
+    if (!dashboard.hidden) await loadDashboard();
+    checkStatus.textContent = "";
+  } catch {
+    checkStatus.textContent =
+      "Live check unavailable. Showing the latest reading.";
+  } finally {
+    checkingPower = false;
+  }
+}
+
 async function loadPage() {
   await loadDashboard();
-  await loadStatistics();
+  await Promise.all([loadStatistics(), refreshPower()]);
 }
 
 async function signIn(key) {
@@ -159,7 +184,7 @@ logout.addEventListener("click", async () => {
 });
 
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) loadDashboard();
+  if (!document.hidden) void loadDashboard().then(refreshPower);
 });
 setInterval(() => {
   if (!document.hidden && !dashboard.hidden) loadDashboard();

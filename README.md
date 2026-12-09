@@ -50,6 +50,12 @@ Open `/app/` on the Worker's HTTPS origin and unlock it with the configured acce
 
 The dashboard shares the Worker and D1 database with Telegram. The API exposes current power status, a rolling 24-hour outage summary, and outage history grouped by Kyiv date. The main Refresh button and a browser reload refresh both the dashboard and DTEK. GitHub Actions posts DTEK results to a separate authenticated endpoint. A failed refresh leaves the last successful response visible with its check time. Dashboard refreshes use headless Chrome on the third attempt if the direct HTTP requests fail. Telegram requests continue to use direct HTTP. The service worker caches only the app shell.
 
+Opening the dashboard, returning to it, or pressing Refresh can request a fresh
+Tuya observation. The Worker shares a one-minute cooldown and a 60-check daily
+budget across dashboard sessions. The result updates the current status only.
+Scheduled polling remains responsible for the outage history and Telegram
+notifications. A failed live check leaves the latest saved observation visible.
+
 Set `PWA_ACCESS_KEY` and `DTEK_RESULT_SECRET` to independently generated random secrets in the Worker. Add the same `DTEK_RESULT_SECRET` as a GitHub Actions secret and set the repository variable `DTEK_RESULT_URL` to the full Worker URL ending in `/app/api/dtek-result`. Include the `[assets]` section from `wrangler.example.toml` in your deployment configuration.
 
 Daily statistics use calendar days in `Europe/Kyiv`. The 3-, 7-, and 30-day averages include only completed calendar days with full measurement coverage. The calendar offers dates with data, including partial days and today's readings so far. An outage crossing midnight contributes to both days.
