@@ -95,6 +95,10 @@ npm test
 
 Run `npm run format` to apply Prettier before committing. TypeScript checks the JavaScript sources and Worker bindings through JSDoc. The audit includes development dependencies and fails on high or critical findings. The Miniflare `ws` override pins a patched release for [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr) while Wrangler still resolves an affected version.
 
+CI also performs a Cloudflare Worker dry run and scans the checked-out Git history for secrets with Gitleaks. Secret values are redacted in logs.
+
+GitHub CodeQL analyzes JavaScript on pull requests and pushes to `main`. Findings appear in the repository Security tab.
+
 ## Continuous deployment
 
 An optional production workflow can pass a Telegram chat ID through GitHub Actions. Use a separate private repository for your household deployment so that its workflow inputs and logs stay private.
