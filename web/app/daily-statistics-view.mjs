@@ -28,16 +28,25 @@ function duration(seconds) {
   return hours ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
 }
 
+function completedDates(today, count) {
+  return Array.from({ length: count }, (_, index) => {
+    const date = calendarDate(today);
+    date.setUTCDate(date.getUTCDate() - count + index);
+    return date;
+  });
+}
+
 function renderAverages() {
   if (!statistics) return;
-  const cutoff = calendarDate(statistics.today);
-  cutoff.setUTCDate(cutoff.getUTCDate() - period);
-  const completed = statistics.days.filter(
-    (day) => day.date < statistics.today && calendarDate(day.date) >= cutoff,
-  );
-  const days = completed.filter(
-    (day) => day.onlineSeconds + day.offlineSeconds === day.end - day.start,
-  );
+  const dates = completedDates(statistics.today, period);
+  const daysByDate = new Map(statistics.days.map((day) => [day.date, day]));
+  const days = dates
+    .map((date) => daysByDate.get(date.toISOString().slice(0, 10)))
+    .filter(
+      (day) =>
+        day && day.onlineSeconds + day.offlineSeconds === day.end - day.start,
+    );
+  const measured = new Map(days.map((day) => [day.date, day]));
   const average = (key) =>
     days.length
       ? duration(days.reduce((sum, day) => sum + day[key], 0) / days.length)
@@ -48,39 +57,42 @@ function renderAverages() {
     ? `Daily average across ${days.length} fully measured ${days.length === 1 ? "day" : "days"}`
     : "No fully measured days yet.";
   byId("daily-coverage-note").textContent =
-    completed.length > days.length
-      ? "Days with incomplete measurements are available in Day details."
+    dates.length > days.length
+      ? "Dashed bars mark days excluded from the average."
       : "";
   const chart = byId("daily-chart");
   const label = byId("daily-range-label");
-  chart.hidden = label.hidden = !days.length;
-  chart.style.setProperty("--daily-columns", days.length);
+  chart.hidden = label.hidden = false;
+  chart.style.setProperty("--daily-columns", dates.length);
   chart.replaceChildren(
-    ...days.map((day) => {
+    ...dates.map((date) => {
+      const key = date.toISOString().slice(0, 10);
+      const day = measured.get(key);
       const column = document.createElement("div");
       column.className = "daily-column";
       column.setAttribute("role", "img");
-      const summary = `${dateLabel.format(calendarDate(day.date))}: ${duration(day.onlineSeconds)} with power, ${duration(day.offlineSeconds)} without power`;
+      const summary = day
+        ? `${dateLabel.format(date)}: ${duration(day.onlineSeconds)} with power, ${duration(day.offlineSeconds)} without power`
+        : `${dateLabel.format(date)}: ${daysByDate.has(key) ? "Incomplete measurements" : "No measurements"}`;
       column.setAttribute("aria-label", summary);
       column.title = summary;
+      if (!day) {
+        column.classList.add("daily-column-unmeasured");
+        return column;
+      }
       for (const [category, seconds] of [
         ["off", day.offlineSeconds],
         ["on", day.onlineSeconds],
       ]) {
         const segment = document.createElement("span");
         segment.className = `daily-column-${category}`;
-        segment.style.height = `${(100 * seconds) / 86_400}%`;
+        segment.style.height = `${(100 * seconds) / (day.end - day.start)}%`;
         column.append(segment);
       }
       return column;
     }),
   );
-  label.textContent =
-    days.length === 1
-      ? dateLabel.format(calendarDate(days[0].date))
-      : days.length
-        ? `${dateLabel.format(calendarDate(days[0].date))} – ${dateLabel.format(calendarDate(days.at(-1).date))}`
-        : "";
+  label.textContent = `${dateLabel.format(dates[0])} – ${dateLabel.format(dates.at(-1))}`;
 }
 
 function renderDay() {

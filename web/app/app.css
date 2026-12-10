@@ -222,6 +222,11 @@ dt,
   justify-content: flex-end;
 }
 
+.daily-column-unmeasured {
+  border: 1px dashed currentColor;
+  opacity: 0.45;
+}
+
 .daily-column-on {
   background: #77dca6;
 }
