@@ -54,8 +54,8 @@ function renderAverages() {
   byId("daily-average-on").textContent = average("onlineSeconds");
   byId("daily-average-off").textContent = average("offlineSeconds");
   byId("daily-coverage").textContent = days.length
-    ? `Daily average across ${days.length} fully measured ${days.length === 1 ? "day" : "days"}`
-    : "No fully measured days yet.";
+    ? `Daily average across ${days.length} ${days.length === 1 ? "day" : "days"} with full coverage`
+    : "No days with full coverage yet.";
   byId("daily-coverage-note").textContent =
     dates.length > days.length
       ? "Dashed bars mark days excluded from the average."

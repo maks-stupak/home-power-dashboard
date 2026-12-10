@@ -66,3 +66,25 @@ test("day details include today and keep the full 30-day completed comparison wi
     ["2026-11-04", "2026-12-04"],
   );
 });
+
+test("daily statistics fill one missed poll only between matching readings", async () => {
+  const start = seconds("2026-12-08T22:00:00Z");
+  const rows = (next, delay) => [
+    { ts: start, state: 0 },
+    { ts: start + 180, state: null },
+    { ts: start + delay, state: next },
+  ];
+  const offline = async (samples) =>
+    (await dailyStatistics(storeFor(samples), start + 900)).days[0].intervals;
+
+  assert.deepEqual(await offline(rows(0, 360)), [
+    { from: start, to: start + 720 },
+  ]);
+  assert.deepEqual(await offline(rows(1, 360)), [
+    { from: start, to: start + 180 },
+  ]);
+  assert.deepEqual(await offline(rows(0, 540)), [
+    { from: start, to: start + 180 },
+    { from: start + 540, to: start + 900 },
+  ]);
+});

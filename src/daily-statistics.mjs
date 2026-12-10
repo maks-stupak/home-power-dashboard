@@ -16,10 +16,26 @@ function dayWindows(now) {
   return windows;
 }
 
+/** @param {import("./types.d.ts").Sample[]} samples */
+function fillSinglePollGaps(samples) {
+  return samples.map((sample, index) => {
+    const before = samples[index - 1];
+    const after = samples[index + 1];
+    const canFill =
+      sample.state === null &&
+      before?.state != null &&
+      after?.state === before.state &&
+      after.ts - before.ts <= MAX_GAP;
+    return canFill ? { ...sample, state: before.state } : sample;
+  });
+}
+
 /** @param {Pick<import("./types.d.ts").Store, "samplesBetween">} store @param {number} now */
 export async function dailyStatistics(store, now) {
   const windows = dayWindows(now);
-  const rows = await store.samplesBetween(windows[0].start - MAX_GAP, now);
+  const rows = fillSinglePollGaps(
+    await store.samplesBetween(windows[0].start - MAX_GAP, now),
+  );
   let from = 0;
   return {
     today: windows[DAYS - 1].date,
