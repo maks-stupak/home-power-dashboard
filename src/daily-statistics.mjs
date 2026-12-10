@@ -17,23 +17,31 @@ function dayWindows(now) {
 }
 
 /** @param {import("./types.d.ts").Sample[]} samples */
-function fillSinglePollGaps(samples) {
-  return samples.map((sample, index) => {
+function resolveSinglePollGaps(samples) {
+  /** @type {import("./types.d.ts").Interval[]} */
+  const uncertain = [];
+  const rows = samples.map((sample, index) => {
     const before = samples[index - 1];
     const after = samples[index + 1];
-    const canFill =
-      sample.state === null &&
-      before?.state != null &&
-      after?.state === before.state &&
-      after.ts - before.ts <= MAX_GAP;
-    return canFill ? { ...sample, state: before.state } : sample;
+    if (
+      sample.state !== null ||
+      before?.state == null ||
+      after?.state == null ||
+      after.ts - before.ts > MAX_GAP
+    ) {
+      return sample;
+    }
+    if (before.state === after.state) return { ...sample, state: before.state };
+    uncertain.push({ from: sample.ts, to: after.ts });
+    return sample;
   });
+  return { rows, uncertain };
 }
 
 /** @param {Pick<import("./types.d.ts").Store, "samplesBetween">} store @param {number} now */
 export async function dailyStatistics(store, now) {
   const windows = dayWindows(now);
-  const rows = fillSinglePollGaps(
+  const { rows, uncertain } = resolveSinglePollGaps(
     await store.samplesBetween(windows[0].start - MAX_GAP, now),
   );
   let from = 0;
@@ -58,9 +66,18 @@ export async function dailyStatistics(store, now) {
         (total, { from, to }) => total + to - from,
         0,
       );
+      const gaps = uncertain.filter(
+        ({ from, to }) => from < window.end && to > window.start,
+      );
+      const singlePollGapSeconds =
+        gaps.length === 1
+          ? Math.min(window.end, gaps[0].to) -
+            Math.max(window.start, gaps[0].from)
+          : 0;
       return [
         {
           ...window,
+          singlePollGapSeconds,
           onlineSeconds,
           offlineSeconds,
           intervals: mergeAdjacent(offline),

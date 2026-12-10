@@ -80,6 +80,8 @@ test("daily statistics fill one missed poll only between matching readings", asy
   assert.deepEqual(await offline(rows(0, 360)), [
     { from: start, to: start + 720 },
   ]);
+  const transition = await dailyStatistics(storeFor(rows(1, 360)), start + 900);
+  assert.equal(transition.days[0].singlePollGapSeconds, 180);
   assert.deepEqual(await offline(rows(1, 360)), [
     { from: start, to: start + 180 },
   ]);

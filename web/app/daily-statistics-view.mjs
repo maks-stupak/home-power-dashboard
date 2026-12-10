@@ -44,7 +44,11 @@ function renderAverages() {
     .map((date) => daysByDate.get(date.toISOString().slice(0, 10)))
     .filter(
       (day) =>
-        day && day.onlineSeconds + day.offlineSeconds === day.end - day.start,
+        day &&
+        day.onlineSeconds +
+          day.offlineSeconds +
+          (day.singlePollGapSeconds ?? 0) ===
+          day.end - day.start,
     );
   const measured = new Map(days.map((day) => [day.date, day]));
   const average = (key) =>
@@ -54,12 +58,18 @@ function renderAverages() {
   byId("daily-average-on").textContent = average("onlineSeconds");
   byId("daily-average-off").textContent = average("offlineSeconds");
   byId("daily-coverage").textContent = days.length
-    ? `Daily average across ${days.length} ${days.length === 1 ? "day" : "days"} with full coverage`
-    : "No days with full coverage yet.";
-  byId("daily-coverage-note").textContent =
+    ? `Daily average across ${days.length} ${days.length === 1 ? "day" : "days"} included`
+    : "No days qualify for the average yet.";
+  byId("daily-coverage-note").textContent = [
     dates.length > days.length
       ? "Dashed bars mark days excluded from the average."
-      : "";
+      : "",
+    days.some(({ singlePollGapSeconds }) => singlePollGapSeconds > 0)
+      ? "A missed reading during a power change is left blank."
+      : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
   const chart = byId("daily-chart");
   const label = byId("daily-range-label");
   chart.hidden = label.hidden = false;
