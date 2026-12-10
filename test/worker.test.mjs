@@ -124,6 +124,7 @@ test("cron records transitions and webhook only replies to the configured privat
   );
   assert.equal(sent.length, 5);
 
+  online = null;
   await worker.scheduled({ scheduledTime: now + 360_000 }, env);
   assert.equal(sent.length, 5);
   online = true;
@@ -135,7 +136,12 @@ test("cron records transitions and webhook only replies to the configured privat
 
   online = false;
   await worker.scheduled({ scheduledTime: now + 720_000 }, env);
+  const sentBeforeGap = sent.length;
+  online = null;
+  await worker.scheduled({ scheduledTime: now + 900_000 }, env);
+  online = false;
   await worker.scheduled({ scheduledTime: now + 1_260_000 }, env);
+  assert.equal(sent.length, sentBeforeGap);
   online = true;
   await worker.scheduled({ scheduledTime: now + 1_440_000 }, env);
   assert.equal(

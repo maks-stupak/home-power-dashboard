@@ -49,7 +49,7 @@ export interface Store {
   ): Promise<number | null>;
   latestBatterySample(): Promise<BatteryReading | null>;
   latest(): Promise<Sample | null>;
-  latestBefore(timestamp: number): Promise<Sample | null>;
+  latestKnownBefore(timestamp: number): Promise<Sample | null>;
   offlineSince(timestamp: number, maxGap: number): Promise<number | null>;
   samplesBetween(start: number, end: number): Promise<Sample[]>;
   samplesBefore(before: number, limit: number): Promise<Sample[]>;

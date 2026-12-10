@@ -81,10 +81,10 @@ export function createStore(db, batteryDb = db) {
         .first();
     },
 
-    latestBefore(timestamp) {
+    latestKnownBefore(timestamp) {
       return db
         .prepare(
-          "SELECT ts, state FROM samples WHERE ts < ? ORDER BY ts DESC LIMIT 1",
+          "SELECT ts, state FROM samples WHERE ts < ? AND state IS NOT NULL ORDER BY ts DESC LIMIT 1",
         )
         .bind(timestamp)
         .first();

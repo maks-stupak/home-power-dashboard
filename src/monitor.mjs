@@ -16,16 +16,14 @@ import { readOnline } from "./tuya.mjs";
  * @param {number} now
  */
 async function statusNotice(store, state, previous, now) {
-  if (!previous) return null;
-  const lastState = now - previous.ts <= MAX_GAP ? previous.state : null;
-  if (state === lastState) return null;
+  if (!previous || state === null || state === previous.state) return null;
 
   const time = localTime.format(now * 1000);
   if (state === 0) return `🔴 <b>Power outage</b> · ${time}`;
-  if (state === null) return `⚪ <b>No monitoring data</b> · ${time}`;
-  if (lastState !== 0) return `🟢 <b>Monitoring resumed</b> · ${time}`;
-
-  const since = await store.offlineSince(previous.ts, MAX_GAP);
+  const since =
+    now - previous.ts <= MAX_GAP
+      ? await store.offlineSince(previous.ts, MAX_GAP)
+      : null;
   const offline =
     since === null ? "" : ` · Offline for ${duration(now - since)}`;
   return `🟢 <b>Power restored</b> · ${time}${offline}`;
@@ -46,7 +44,7 @@ export async function sample(env, store, now) {
       error instanceof Error ? error.name : "",
     );
   }
-  const previous = await store.latestBefore(now);
+  const previous = state === null ? null : await store.latestKnownBefore(now);
   const notice = await statusNotice(store, state, previous, now);
   const groupChatId = await store.setting("telegram_group_chat_id");
   const chatId = groupChatId ?? env.TELEGRAM_CHAT_ID;
