@@ -106,23 +106,6 @@ export function createStore(db, batteryDb = db) {
         .first();
     },
 
-    offlineSince(timestamp, maxGap) {
-      return db
-        .prepare(
-          `WITH offline_samples AS (
-             SELECT ts, LAG(ts) OVER (ORDER BY ts) AS previous_ts
-             FROM samples
-             WHERE ts <= ? AND ts > COALESCE(
-               (SELECT MAX(ts) FROM samples WHERE ts < ? AND state IS NOT 0), -1
-             )
-           )
-           SELECT MAX(ts) AS since FROM offline_samples
-           WHERE previous_ts IS NULL OR ts - previous_ts > ?`,
-        )
-        .bind(timestamp, timestamp, maxGap)
-        .first("since");
-    },
-
     async samplesBetween(start, end) {
       /** @type {D1Result<import("./types.d.ts").Sample>} */
       const result = await db

@@ -360,7 +360,7 @@ test("the daily report distinguishes offline time from a monitoring gap", async 
   assert.doesNotMatch(value, /No data/);
 });
 
-test("the daily report clips midnight and joins only adjacent offline intervals", async () => {
+test("the daily report clips midnight and bridges a single matching offline gap", async () => {
   const start = Date.parse("2026-12-02T22:00:00Z") / 1000;
   const now = start + 720;
   const store = {
@@ -372,7 +372,6 @@ test("the daily report clips midnight and joins only adjacent offline intervals"
     ],
   };
   const value = await report(store, now);
-  assert.match(value, /Offline:<\/b> 9 min across 2 intervals/);
-  assert.match(value, /00:00–00:05/);
-  assert.match(value, /00:08–00:12/);
+  assert.match(value, /Offline:<\/b> 12 min across 1 interval/);
+  assert.match(value, /00:00–00:12/);
 });

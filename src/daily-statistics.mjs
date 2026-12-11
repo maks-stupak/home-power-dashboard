@@ -1,3 +1,4 @@
+import { resolveSinglePollGaps } from "./power-samples.mjs";
 import { dayStart, localDate, MAX_GAP } from "./domain.mjs";
 import { knownIntervals, mergeAdjacent } from "./report.mjs";
 
@@ -14,28 +15,6 @@ function dayWindows(now) {
     start = dayStart(end - 1);
   }
   return windows;
-}
-
-/** @param {import("./types.d.ts").Sample[]} samples */
-function resolveSinglePollGaps(samples) {
-  /** @type {import("./types.d.ts").Interval[]} */
-  const uncertain = [];
-  const rows = samples.map((sample, index) => {
-    const before = samples[index - 1];
-    const after = samples[index + 1];
-    if (
-      sample.state !== null ||
-      before?.state == null ||
-      after?.state == null ||
-      after.ts - before.ts > MAX_GAP
-    ) {
-      return sample;
-    }
-    if (before.state === after.state) return { ...sample, state: before.state };
-    uncertain.push({ from: sample.ts, to: after.ts });
-    return sample;
-  });
-  return { rows, uncertain };
 }
 
 /** @param {Pick<import("./types.d.ts").Store, "samplesBetween">} store @param {number} now */

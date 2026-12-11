@@ -5,7 +5,7 @@ import {
   localTime,
   MAX_GAP,
 } from "./domain.mjs";
-import { report } from "./report.mjs";
+import { currentOutageSince, report } from "./report.mjs";
 import { send } from "./telegram.mjs";
 import { readOnline } from "./tuya.mjs";
 
@@ -22,7 +22,7 @@ async function statusNotice(store, state, previous, now) {
   if (state === 0) return `🔴 <b>Power outage</b> · ${time}`;
   const since =
     now - previous.ts <= MAX_GAP
-      ? await store.offlineSince(previous.ts, MAX_GAP)
+      ? await currentOutageSince(store, previous.ts)
       : null;
   const offline =
     since === null ? "" : ` · Offline for ${duration(now - since)}`;

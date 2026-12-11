@@ -1,7 +1,11 @@
 import { batteryForecast } from "./battery-forecast.mjs";
 import { latestLivePower } from "./live-power.mjs";
 import { MAX_GAP } from "./domain.mjs";
-import { recentOutages, summarizeOutages } from "./report.mjs";
+import {
+  currentOutageSince,
+  recentOutages,
+  summarizeOutages,
+} from "./report.mjs";
 
 /** @param {import("./types.d.ts").Store} store @param {number} now @param {boolean} [batteryEnabled] */
 export async function getDashboard(store, now, batteryEnabled = false) {
@@ -32,7 +36,7 @@ export async function getDashboard(store, now, batteryEnabled = false) {
     observation && now - observation.ts <= MAX_GAP ? observation.state : null;
   const offlineSince =
     current === 0 && latest?.state === 0
-      ? await store.offlineSince(latest.ts, MAX_GAP)
+      ? await currentOutageSince(store, latest.ts)
       : current === 0 && liveIsNewer
         ? live.ts
         : null;

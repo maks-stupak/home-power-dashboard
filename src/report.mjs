@@ -1,3 +1,4 @@
+import { resolveSinglePollGaps } from "./power-samples.mjs";
 import {
   dayStart,
   duration,
@@ -69,7 +70,8 @@ function formatReport(window, end, offline) {
  */
 export async function summarizeOutages(store, start, end) {
   const samples = await store.samplesBetween(start - MAX_GAP, end);
-  const known = knownIntervals(samples, start, end);
+  const { rows } = resolveSinglePollGaps(samples);
+  const known = knownIntervals(rows, start, end);
   const offline = mergeAdjacent(
     known.filter((interval) => interval.state === 0),
   );
@@ -115,27 +117,50 @@ const outageDates = (intervals) => [...new Set(intervals.map(outageDate))];
  * @param {Pick<import("./types.d.ts").Store, "samplesBefore">} store
  * @param {number} end
  * @param {number | undefined} cursor
- * @param {(intervals: Interval[]) => boolean} complete
+ * @param {(intervals: Interval[], firstTs: number) => boolean} complete
  */
 async function scanOutages(store, end, cursor, complete) {
   const pageSize = 512;
   let boundary = cursor ?? end;
   let before = cursor ?? end + 1;
+  /** @type {import("./types.d.ts").Sample | undefined} */
+  let following;
   /** @type {Interval[]} */
   let recent = [];
-  while (!complete(recent)) {
-    const rows = await store.samplesBefore(before, pageSize);
-    const first = rows[0];
+  for (;;) {
+    const page = await store.samplesBefore(before, pageSize + 1);
+    const hasEarlier = page.length > pageSize;
+    const first = page[hasEarlier ? 1 : 0];
     if (!first) break;
+    const { rows } = resolveSinglePollGaps(
+      following ? [...page, following] : page,
+    );
     const offline = knownIntervals(rows, first.ts, boundary).filter(
       ({ state }) => state === 0,
     );
     recent = mergeAdjacent([...offline, ...recent]);
-    if (rows.length < pageSize) break;
+    if (!hasEarlier || complete(recent, first.ts)) break;
     boundary = first.ts;
     before = first.ts;
+    following = first;
   }
   return recent;
+}
+
+/** @param {Pick<import("./types.d.ts").Store, "samplesBefore">} store @param {number} timestamp */
+export async function currentOutageSince(store, timestamp) {
+  const end = timestamp + 1;
+  const intervals = await scanOutages(
+    store,
+    end,
+    undefined,
+    (recent, firstTs) => {
+      const last = recent.at(-1);
+      return !last || last.to !== end || last.from > firstTs;
+    },
+  );
+  const last = intervals.at(-1);
+  return last?.to === end ? last.from : null;
 }
 
 /**

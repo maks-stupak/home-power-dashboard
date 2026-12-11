@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { outageDaysPage, outagePage } from "../src/report.mjs";
+import {
+  currentOutageSince,
+  outageDaysPage,
+  outagePage,
+} from "../src/report.mjs";
 
 test("outage pages preserve full intervals without duplicates", async () => {
   const start = 1_000;
@@ -64,4 +68,22 @@ test("outage history pages group three Kyiv dates and preserve midnight crossing
   );
   assert.equal(second.intervals.length, 2);
   assert.equal(second.nextCursor, null);
+});
+
+test("current outage and history agree across a missed poll at a page boundary", async () => {
+  const start = Date.parse("2026-12-11T08:21:00Z") / 1000;
+  const rows = Array.from({ length: 513 }, (_, index) => ({
+    ts: start + index * 180,
+    state: index === 1 ? null : 0,
+  }));
+  const store = {
+    samplesBefore: async (before, limit) =>
+      rows.filter(({ ts }) => ts < before).slice(-limit),
+  };
+  const end = rows.at(-1).ts + 60;
+
+  assert.equal(await currentOutageSince(store, end - 60), start);
+  assert.deepEqual((await outagePage(store, end, 5)).intervals, [
+    { from: start, to: end },
+  ]);
 });
