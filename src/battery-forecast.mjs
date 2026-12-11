@@ -4,6 +4,8 @@ const RESERVE_PERCENT = 10;
 const MIN_CURRENT = 0.2;
 const FRESH_FOR = 2 * MINUTE;
 const HISTORY = 24 * HOUR;
+const RECENT_DISCHARGE = 2 * HOUR;
+const MAX_RECENT_WEIGHT = 0.2;
 
 /** @typedef {import("./types.d.ts").BatteryTrendSample} Sample */
 
@@ -87,7 +89,7 @@ export async function batteryForecast(store, latest, now) {
   );
   const samples = [...history, latest];
   const direction = charging ? 1 : -1;
-  const recentWindow = (charging ? 10 : 30) * MINUTE;
+  const recentWindow = charging ? 10 * MINUTE : RECENT_DISCHARGE;
   const run = currentRun(samples, latest, direction);
   const recent = averageCurrent(run, measuredAt - recentWindow, direction);
   const prior = charging
@@ -96,7 +98,7 @@ export async function batteryForecast(store, latest, now) {
   const weight =
     prior.elapsed < 10 * MINUTE
       ? 1
-      : Math.min(recent.elapsed / recentWindow, 1);
+      : MAX_RECENT_WEIGHT * Math.min(recent.elapsed / recentWindow, 1);
   const amps = weight * recent.amps + (1 - weight) * prior.amps;
 
   if (prior.elapsed < 10 * MINUTE && recent.elapsed < 2 * MINUTE) return null;

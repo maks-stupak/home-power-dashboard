@@ -40,8 +40,15 @@ test("discharge starts with history and adapts to a sustained higher load", asyn
       reading(0, -10),
       now,
     ),
-    { targetPercent: 10, seconds: 5 * 3600 },
+    { targetPercent: 10, seconds: Math.round(180_000 / 7.625) },
   );
+});
+
+test("a half-hour drop in load only nudges the daily discharge forecast", async () => {
+  const samples = [...trend(720, 240, -10), ...trend(30, 1, -1)];
+  const forecast = await batteryForecast(store(samples), reading(0, -1), now);
+  assert.equal(forecast.targetPercent, 10);
+  assert.ok(forecast.seconds > 5 * 3600 && forecast.seconds < 6 * 3600);
 });
 
 test("battery forecasts require fresh readings and never treat idle as charging", async () => {
