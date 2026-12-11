@@ -42,11 +42,20 @@ export interface BatteryReading {
   currentAmps: number;
 }
 
+export type BatteryTrendSample = Pick<
+  BatteryReading,
+  "measuredAt" | "chargePercent" | "currentAmps" | "remainingAh"
+>;
+
 export interface Store {
   recordBatterySample(
     sample: BatteryTelemetry,
     receivedAt: number,
   ): Promise<number | null>;
+  batteryTrendSince(
+    from: number,
+    before: number,
+  ): Promise<BatteryTrendSample[]>;
   latestBatterySample(): Promise<BatteryReading | null>;
   latest(): Promise<Sample | null>;
   latestKnownBefore(timestamp: number): Promise<Sample | null>;

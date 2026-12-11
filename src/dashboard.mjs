@@ -1,3 +1,4 @@
+import { batteryForecast } from "./battery-forecast.mjs";
 import { latestLivePower } from "./live-power.mjs";
 import { MAX_GAP } from "./domain.mjs";
 import { recentOutages, summarizeOutages } from "./report.mjs";
@@ -42,6 +43,7 @@ export async function getDashboard(store, now, batteryEnabled = false) {
     batteryEnabled,
     battery: battery && {
       ...battery,
+      forecast: await batteryForecast(store, battery, now * 1000),
       stale: now * 1000 - battery.measuredAt > 120_000,
     },
     history,

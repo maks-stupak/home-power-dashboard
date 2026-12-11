@@ -138,7 +138,10 @@ reads BMS telemetry and runs without Home Assistant, MQTT, or a local server.
 The Worker stores charge, voltage, current, remaining capacity, four cell
 voltages, and timestamps. The authenticated dashboard shows the latest reading,
 including charge, charge or discharge mode, power, voltage, current, and
-remaining capacity. Readings are marked outdated after two minutes. Open
+remaining capacity. The dashboard estimates time to 100% while charging and time
+to a 10% reserve while discharging. Estimates use recent battery current and
+up to 24 hours of discharge history. The reserve is for display only.
+Readings are marked outdated after two minutes. Open
 **View BMS details** for individual cell voltages, their current spread in volts
 and the lowest and highest spread across retained samples.
 Active protection flags are highlighted and a **B** marks cells currently balancing. The current

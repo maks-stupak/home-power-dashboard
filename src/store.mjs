@@ -52,6 +52,22 @@ export function createStore(db, batteryDb = db) {
       return result.results[0]?.mask ?? null;
     },
 
+    async batteryTrendSince(from, before) {
+      /** @type {D1Result<import("./types.d.ts").BatteryTrendSample>} */
+      const result = await batteryDb
+        .prepare(
+          `SELECT measured_at AS measuredAt, charge_percent AS chargePercent,
+                  current_amps AS currentAmps, remaining_ah AS remainingAh
+           FROM battery_samples
+           WHERE received_at BETWEEN ? AND ?
+             AND measured_at >= ? AND measured_at < ?
+           ORDER BY measured_at, id`,
+        )
+        .bind(from, before + 120_000, from, before)
+        .all();
+      return result.results;
+    },
+
     async latestBatterySample() {
       const row = await batteryDb
         .prepare(

@@ -10,7 +10,26 @@ const measuredTime = new Intl.DateTimeFormat("en-GB", {
   minute: "2-digit",
 });
 
+function formatForecast(forecast) {
+  const { targetPercent, seconds } = forecast;
+  if (!seconds) return `At or below ${targetPercent}% reserve`;
+  const minutes = Math.max(5, Math.round(seconds / 300) * 5);
+  const hours = Math.floor(minutes / 60);
+  const time = [
+    hours ? `${hours} h` : "",
+    minutes % 60 ? `${minutes % 60} min` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+  const target = targetPercent === 100 ? "100%" : `${targetPercent}% reserve`;
+  return `About ${time} to ${target}`;
+}
+
 export function renderBattery(enabled, reading) {
+  const estimate = byId("battery-forecast");
+  const forecast = !reading?.stale && reading?.forecast;
+  estimate.hidden = !forecast;
+  estimate.textContent = forecast ? formatForecast(forecast) : "";
   byId("battery").hidden = !enabled;
   renderBatteryDetails(enabled ? reading : null);
   byId("battery-metrics").hidden = !reading;

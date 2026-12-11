@@ -1,0 +1,55 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { batteryForecast } from "../src/battery-forecast.mjs";
+
+const now = Date.parse("2026-12-11T11:00:00Z");
+const reading = (minutes, currentAmps, chargePercent = 60) => ({
+  measuredAt: now - minutes * 60_000,
+  currentAmps,
+  chargePercent,
+  remainingAh: chargePercent,
+  voltageVolts: 13,
+  cellVolts: [3.25, 3.25, 3.25, 3.25],
+  diagnostics: null,
+  minSpreadMv: 0,
+  maxSpreadMv: 0,
+});
+const trend = (start, end, amps) =>
+  Array.from({ length: start - end + 1 }, (_, index) =>
+    reading(start - index, amps),
+  );
+const store = (samples) => ({ batteryTrendSince: async () => samples });
+
+test("battery forecasts to 100 percent from the active charge run", async () => {
+  const samples = [...trend(20, 11, 20), ...trend(10, 1, 10)];
+  assert.deepEqual(await batteryForecast(store(samples), reading(0, 10), now), {
+    targetPercent: 100,
+    seconds: 4 * 3600,
+  });
+});
+
+test("discharge starts with history and adapts to a sustained higher load", async () => {
+  const past = trend(100, 70, -5);
+  assert.deepEqual(await batteryForecast(store(past), reading(0, -10), now), {
+    targetPercent: 10,
+    seconds: 10 * 3600,
+  });
+  assert.deepEqual(
+    await batteryForecast(
+      store([...past, ...trend(30, 1, -10)]),
+      reading(0, -10),
+      now,
+    ),
+    { targetPercent: 10, seconds: 5 * 3600 },
+  );
+});
+
+test("battery forecasts require fresh readings and never treat idle as charging", async () => {
+  assert.equal(await batteryForecast(store([]), reading(3, 10), now), null);
+  assert.equal(await batteryForecast(store([]), reading(0, 0), now), null);
+  assert.equal(await batteryForecast(store([]), reading(0, 10), now), null);
+  assert.deepEqual(await batteryForecast(store([]), reading(0, -10, 9), now), {
+    targetPercent: 10,
+    seconds: 0,
+  });
+});

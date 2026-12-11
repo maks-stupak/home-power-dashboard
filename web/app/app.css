@@ -379,6 +379,10 @@ summary {
   font-variant-numeric: tabular-nums;
 }
 
+.battery-forecast {
+  margin: 0.5rem 0 0;
+}
+
 .battery-mode {
   padding: 0.35rem 0.65rem;
   border-radius: 999px;
