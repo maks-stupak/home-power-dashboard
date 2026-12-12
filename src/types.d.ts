@@ -56,6 +56,10 @@ export interface Store {
     from: number,
     before: number,
   ): Promise<BatteryTrendSample[]>;
+  bridgeLastSeen(): Promise<number | null>;
+  latestBatteryCurrents(
+    since: number,
+  ): Promise<{ currentAmps: number; measuredAt: number }[]>;
   latestBatterySample(): Promise<BatteryReading | null>;
   latest(): Promise<Sample | null>;
   latestKnownBefore(timestamp: number): Promise<Sample | null>;

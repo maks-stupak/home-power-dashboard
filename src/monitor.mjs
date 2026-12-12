@@ -1,3 +1,4 @@
+import { verifyPowerState } from "./power-verification.mjs";
 import {
   dailySummaryEnd,
   duration,
@@ -37,7 +38,12 @@ async function statusNotice(store, state, previous, now) {
 export async function sample(env, store, now) {
   let state = null;
   try {
-    state = await readOnline(env, store);
+    state = await verifyPowerState(
+      store,
+      await readOnline(env, store),
+      Math.floor(Date.now() / 1000),
+      Boolean(env.BMS_INGEST_TOKEN),
+    );
   } catch (error) {
     console.warn(
       "Tuya status unavailable",

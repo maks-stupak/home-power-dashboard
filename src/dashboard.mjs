@@ -1,3 +1,4 @@
+import { bridgeIsReachable } from "./power-verification.mjs";
 import { batteryForecast } from "./battery-forecast.mjs";
 import { latestLivePower } from "./live-power.mjs";
 import { MAX_GAP } from "./domain.mjs";
@@ -7,8 +8,13 @@ import {
   summarizeOutages,
 } from "./report.mjs";
 
-/** @param {import("./types.d.ts").Store} store @param {number} now @param {boolean} [batteryEnabled] */
-export async function getDashboard(store, now, batteryEnabled = false) {
+/** @param {import("./types.d.ts").Store} store @param {number} now @param {boolean} [batteryEnabled] @param {boolean} [bridgeEnabled] */
+export async function getDashboard(
+  store,
+  now,
+  batteryEnabled = false,
+  bridgeEnabled = false,
+) {
   const windowStart = now - 86_400;
   const [
     latest,
@@ -19,6 +25,7 @@ export async function getDashboard(store, now, batteryEnabled = false) {
     refreshFailed,
     battery,
     live,
+    heartbeat,
   ] = await Promise.all([
     store.latest(),
     summarizeOutages(store, windowStart, now),
@@ -28,12 +35,19 @@ export async function getDashboard(store, now, batteryEnabled = false) {
     store.setting("dtek_refresh_failed"),
     batteryEnabled ? store.latestBatterySample() : null,
     latestLivePower(store),
+    bridgeEnabled ? store.bridgeLastSeen() : null,
   ]);
   const liveIsNewer =
     live && now - live.ts <= 180 && live.ts > (latest?.ts ?? 0);
   const observation = liveIsNewer ? live : latest;
+  const onlineRecently =
+    observation?.state === 1 && bridgeIsReachable(observation.ts, now);
+  const homeUnreachable =
+    bridgeEnabled && !onlineRecently && !bridgeIsReachable(heartbeat, now);
   const current =
-    observation && now - observation.ts <= MAX_GAP ? observation.state : null;
+    !homeUnreachable && observation && now - observation.ts <= MAX_GAP
+      ? observation.state
+      : null;
   const offlineSince =
     current === 0 && latest?.state === 0
       ? await currentOutageSince(store, latest.ts)
@@ -52,6 +66,7 @@ export async function getDashboard(store, now, batteryEnabled = false) {
     },
     history,
     status: current === 1 ? "online" : current === 0 ? "offline" : "unknown",
+    homeUnreachable,
     checkedAt: observation?.ts ?? null,
     offlineSince,
     dtek: dtek ? JSON.parse(dtek) : null,

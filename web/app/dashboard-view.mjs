@@ -113,7 +113,9 @@ export function renderDashboard(data) {
     unknown: "Status unavailable",
   };
   byId("hero").dataset.state = data.status;
-  byId("status").textContent = states[data.status] ?? states.unknown;
+  byId("status").textContent = data.homeUnreachable
+    ? "Home connection unavailable"
+    : (states[data.status] ?? states.unknown);
   const updated = data.checkedAt
     ? `Last check at ${time.format(data.checkedAt * 1000)}`
     : "Waiting for the first check";

@@ -1,3 +1,4 @@
+import { checkBatteryPowerTransition } from "./battery-power-transition.mjs";
 import { bridgeHeartbeat } from "./battery-bridge-http.mjs";
 import { deliverBatteryPush } from "./battery-push.mjs";
 import { handleBatteryTelemetry } from "./battery-http.mjs";
@@ -11,7 +12,7 @@ const worker = {
   scheduled(event, env) {
     return sample(
       env,
-      createStore(env.DB),
+      createStore(env.DB, env.BATTERY_DB),
       Math.floor(event.scheduledTime / 1000),
     );
   },
@@ -36,6 +37,8 @@ const worker = {
         env.PUSH_PUBLIC_KEY && env.PUSH_PRIVATE_KEY && env.PUSH_SUBJECT
           ? (message) => ctx.waitUntil(deliverBatteryPush(env, message))
           : undefined,
+        () =>
+          ctx.waitUntil(checkBatteryPowerTransition(env, store, Date.now())),
       );
     }
     if (pathname.startsWith("/app/api/")) {

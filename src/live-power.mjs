@@ -1,3 +1,4 @@
+import { verifyPowerState } from "./power-verification.mjs";
 import { readOnline } from "./tuya.mjs";
 
 const snapshotKey = "tuya_live_snapshot";
@@ -28,11 +29,17 @@ export async function refreshLivePower(env, store, now) {
 
   let state;
   try {
-    state = await readOnline(env, store);
+    state = await verifyPowerState(
+      store,
+      await readOnline(env, store),
+      now,
+      Boolean(env.BMS_INGEST_TOKEN),
+    );
   } catch {
     return new Response(null, { status: 503, headers });
   }
 
+  if (state === null) return new Response(null, { status: 204, headers });
   await store.putSetting(snapshotKey, JSON.stringify({ ts: now, state }));
   return new Response(null, { status: 204, headers });
 }

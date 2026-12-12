@@ -68,6 +68,25 @@ export function createStore(db, batteryDb = db) {
       return result.results;
     },
 
+    bridgeLastSeen() {
+      return batteryDb
+        .prepare("SELECT last_seen FROM battery_bridge_control WHERE id = 1")
+        .first("last_seen");
+    },
+
+    async latestBatteryCurrents(since) {
+      /** @type {D1Result<{currentAmps: number, measuredAt: number}>} */
+      const result = await batteryDb
+        .prepare(
+          `SELECT current_amps AS currentAmps, measured_at AS measuredAt
+           FROM battery_samples WHERE received_at >= ?
+           ORDER BY received_at DESC, id DESC LIMIT 4`,
+        )
+        .bind(since)
+        .all();
+      return result.results;
+    },
+
     async latestBatterySample() {
       const row = await batteryDb
         .prepare(

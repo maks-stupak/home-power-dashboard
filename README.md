@@ -135,6 +135,12 @@ reads BMS telemetry and runs without Home Assistant, MQTT, or a local server.
    configure Wi-Fi. The board resumes collection after power returns as soon
    as Wi-Fi and the BMS are reachable.
 
+When the ESP32 bridge is configured, a sustained change in battery current can
+trigger an extra Tuya check within the shared refresh budget. An initial offline
+response needs a second offline response and a newer bridge heartbeat before
+the bot announces an outage. If both signals are unavailable, the dashboard
+shows that the home connection is unavailable.
+
 The Worker stores charge, voltage, current, remaining capacity, four cell
 voltages, and timestamps. The authenticated dashboard shows the latest reading,
 including charge, charge or discharge mode, power, voltage, current, and

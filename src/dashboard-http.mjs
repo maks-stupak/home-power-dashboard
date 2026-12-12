@@ -96,6 +96,7 @@ export async function handleDashboard(request, env, store) {
         store,
         now,
         Boolean(env.BATTERY_DB || env.BMS_INGEST_TOKEN),
+        Boolean(env.BMS_INGEST_TOKEN),
       ),
       {
         headers: privateHeaders,

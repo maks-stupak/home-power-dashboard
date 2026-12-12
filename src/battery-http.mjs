@@ -74,6 +74,7 @@ export function protectionTransition(previous, current) {
  * @param {import("./types.d.ts").Store} store
  * @param {number} receivedAt
  * @param {(message: {title: string, body: string}) => void} [notify]
+ * @param {() => void} [onSample]
  */
 export async function handleBatteryTelemetry(
   request,
@@ -81,6 +82,7 @@ export async function handleBatteryTelemetry(
   store,
   receivedAt,
   notify,
+  onSample,
 ) {
   if (request.method !== "POST" || !token)
     return new Response(null, { status: 404 });
@@ -96,5 +98,6 @@ export async function handleBatteryTelemetry(
     sample.diagnostics?.protectionMask,
   );
   if (message) notify?.(message);
+  onSample?.();
   return new Response(null, { status: 204 });
 }
