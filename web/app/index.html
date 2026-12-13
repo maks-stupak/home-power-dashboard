@@ -259,6 +259,45 @@
             <div id="daily-intervals"></div>
           </div>
         </section>
+        <section id="bluetti-card" class="card" hidden>
+          <h2>Bluetti AC200P</h2>
+          <div class="bluetti-reading" aria-live="polite">
+            <span
+              id="bluetti-icon"
+              class="bluetti-icon"
+              data-state="unknown"
+              aria-hidden="true"
+            >
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <circle cx="12" cy="12" r="9"></circle>
+                <path d="M9 11v1m6-1v1m-4-6h2m-2 12h2"></path>
+              </svg>
+            </span>
+            <div class="bluetti-outlet-state">
+              <strong id="bluetti-relay">Outlet unavailable</strong>
+              <span id="bluetti-status" class="muted"></span>
+            </div>
+            <div class="bluetti-input">
+              <strong id="bluetti-watts">—</strong>
+              <span class="muted">Charger input</span>
+            </div>
+          </div>
+          <p id="bluetti-protection" class="muted" hidden>
+            Outlet protection active
+          </p>
+          <p id="bluetti-auto" class="muted" hidden>
+            Auto cut-off below 10 W for one minute
+          </p>
+          <button id="bluetti-toggle" type="button" hidden></button>
+          <p id="bluetti-command-status" class="muted" role="status"></p>
+        </section>
       </div>
 
       <footer class="footer">

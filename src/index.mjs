@@ -1,3 +1,4 @@
+import { monitorBluetti } from "./bluetti.mjs";
 import { checkBatteryPowerTransition } from "./battery-power-transition.mjs";
 import { bridgeHeartbeat } from "./battery-bridge-http.mjs";
 import { deliverBatteryPush } from "./battery-push.mjs";
@@ -9,12 +10,31 @@ import { handleTelegram } from "./telegram.mjs";
 
 /** @satisfies {ExportedHandler<import("./types.d.ts").Env>} */
 const worker = {
-  scheduled(event, env) {
-    return sample(
-      env,
-      createStore(env.DB, env.BATTERY_DB),
-      Math.floor(event.scheduledTime / 1000),
-    );
+  async scheduled(event, env) {
+    const now = Math.floor(event.scheduledTime / 1000);
+    const store = createStore(env.DB, env.BATTERY_DB);
+    const minuteTick = event.cron === "* * * * *";
+    const autoCutoff =
+      env.BLUETTI_AUTO_CUTOFF === "true" &&
+      env.BLUETTI_CONTROL_ENABLED === "true";
+    const bluetti =
+      env.BLUETTI_READER_URL &&
+      env.BLUETTI_READER_TOKEN &&
+      minuteTick === autoCutoff
+        ? monitorBluetti(
+            store,
+            env.BLUETTI_READER_URL,
+            env.BLUETTI_READER_TOKEN,
+            now,
+            autoCutoff,
+          ).catch((error) => {
+            console.warn("Bluetti power read failed", error?.name);
+          })
+        : undefined;
+    await Promise.all([
+      minuteTick ? undefined : sample(env, store, now),
+      bluetti,
+    ]);
   },
 
   fetch(request, env, ctx) {

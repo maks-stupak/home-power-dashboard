@@ -1,3 +1,4 @@
+import { renderBluetti } from "./bluetti-view.mjs";
 import { loadBridge, resetBridge } from "./battery-bridge-view.mjs";
 import { loadSchedule, resetSchedule } from "./dtek-schedule-view.mjs";
 import { initBatteryPush, hideBatteryPush } from "./battery-push-view.mjs";
@@ -53,6 +54,7 @@ async function requestDashboard() {
     renderDashboard(data);
     void refreshOutageHistory();
     renderBattery(data.batteryEnabled, data.battery);
+    renderBluetti(data);
     if (data.batteryEnabled) {
       void initBatteryPush();
       void loadBridge();

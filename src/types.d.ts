@@ -102,6 +102,10 @@ export interface Env {
   DTEK_GITHUB_REPOSITORY?: string;
   DTEK_GITHUB_TOKEN?: string;
   DTEK_RESULT_SECRET?: string;
+  BLUETTI_READER_URL?: string;
+  BLUETTI_READER_TOKEN?: string;
+  BLUETTI_CONTROL_ENABLED?: string;
+  BLUETTI_AUTO_CUTOFF?: string;
   DTEK_SCHEDULE_GROUP?: string;
   PWA_ACCESS_KEY?: string;
   BMS_INGEST_TOKEN?: string;

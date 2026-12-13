@@ -1,3 +1,4 @@
+import { handleBluetti } from "./bluetti.mjs";
 import { refreshLivePower } from "./live-power.mjs";
 import { handleBridgeControl } from "./battery-bridge-http.mjs";
 import { handlePush } from "./battery-push.mjs";
@@ -58,6 +59,8 @@ export async function handleDashboard(request, env, store) {
   if (!(await hasSession(request, key))) {
     return new Response(null, { status: 401, headers: privateHeaders });
   }
+  if (url.pathname === "/app/api/bluetti")
+    return handleBluetti(request, env, store);
   if (url.pathname === "/app/api/power/refresh" && request.method === "POST")
     return refreshLivePower(env, store, now);
   if (url.pathname === "/app/api/battery-bridge") {
@@ -92,12 +95,17 @@ export async function handleDashboard(request, env, store) {
   }
   if (url.pathname === "/app/api/dashboard" && request.method === "GET") {
     return Response.json(
-      await getDashboard(
-        store,
-        now,
-        Boolean(env.BATTERY_DB || env.BMS_INGEST_TOKEN),
-        Boolean(env.BMS_INGEST_TOKEN),
-      ),
+      {
+        ...(await getDashboard(
+          store,
+          now,
+          Boolean(env.BATTERY_DB || env.BMS_INGEST_TOKEN),
+          Boolean(env.BMS_INGEST_TOKEN),
+          Boolean(env.BLUETTI_READER_URL && env.BLUETTI_READER_TOKEN),
+        )),
+        bluettiControlEnabled: env.BLUETTI_CONTROL_ENABLED === "true",
+        bluettiAutoCutoff: env.BLUETTI_AUTO_CUTOFF === "true",
+      },
       {
         headers: privateHeaders,
       },

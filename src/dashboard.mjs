@@ -1,3 +1,4 @@
+import { getBluetti } from "./bluetti.mjs";
 import { bridgeIsReachable } from "./power-verification.mjs";
 import { batteryForecast } from "./battery-forecast.mjs";
 import { latestLivePower } from "./live-power.mjs";
@@ -14,6 +15,7 @@ export async function getDashboard(
   now,
   batteryEnabled = false,
   bridgeEnabled = false,
+  bluettiEnabled = false,
 ) {
   const windowStart = now - 86_400;
   const [
@@ -26,6 +28,7 @@ export async function getDashboard(
     battery,
     live,
     heartbeat,
+    bluetti,
   ] = await Promise.all([
     store.latest(),
     summarizeOutages(store, windowStart, now),
@@ -36,6 +39,7 @@ export async function getDashboard(
     batteryEnabled ? store.latestBatterySample() : null,
     latestLivePower(store),
     bridgeEnabled ? store.bridgeLastSeen() : null,
+    bluettiEnabled ? getBluetti(store, now) : null,
   ]);
   const liveIsNewer =
     live && now - live.ts <= 180 && live.ts > (latest?.ts ?? 0);
@@ -59,6 +63,12 @@ export async function getDashboard(
     windowStart,
     windowEnd: now,
     batteryEnabled,
+    bluettiEnabled,
+    bluetti,
+    bluettiReadError:
+      bluettiEnabled && !bluetti
+        ? await store.setting("bluetti_read_error")
+        : null,
     battery: battery && {
       ...battery,
       forecast: await batteryForecast(store, battery, now * 1000),

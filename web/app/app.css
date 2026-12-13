@@ -494,3 +494,54 @@ summary {
   gap: 0.6rem;
   margin-top: 0.8rem;
 }
+
+.bluetti-reading {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.75rem;
+  margin-block: 0.75rem;
+  border-radius: 0.8rem;
+  background: #121c2a;
+}
+
+.bluetti-icon {
+  display: grid;
+  place-items: center;
+  inline-size: 2.5rem;
+  block-size: 2.5rem;
+  border-radius: 0.7rem;
+  background: #202b3a;
+  color: #8796a9;
+}
+
+.bluetti-icon[data-state="on"] {
+  color: #8be0a9;
+  background: #1d3733;
+}
+
+.bluetti-icon[data-state="off"] {
+  color: #c5cbd5;
+  background: #263041;
+}
+
+.bluetti-icon svg {
+  inline-size: 1.45rem;
+  block-size: 1.45rem;
+}
+
+.bluetti-outlet-state,
+.bluetti-input {
+  display: grid;
+  gap: 0.15rem;
+}
+
+.bluetti-input {
+  text-align: end;
+}
+
+#bluetti-watts {
+  font-size: 1.25rem;
+  font-variant-numeric: tabular-nums;
+}

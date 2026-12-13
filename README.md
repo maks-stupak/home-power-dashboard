@@ -11,6 +11,7 @@ A Cloudflare Worker checks Tuya every three minutes and stores readings in D1. K
 - Planned DTEK outage windows for today and tomorrow in Dnipro, sourced from YASNO.
 - On-demand DTEK address lookup through GitHub Actions. The PWA and Telegram show the reason, start time, and restoration estimate when published.
 - Optional ESP32 and JBD BMS telemetry with cell-level diagnostics and PWA protection alerts.
+- Optional Tapo P110 charger power, outlet state, manual switching, and low-power cut-off.
 
 ## Telegram commands
 
@@ -190,3 +191,35 @@ checks for commands over HTTPS every 15 seconds. **Pause Bluetooth for 10 min**
 temporarily releases the BLE link. Once Home Power confirms the pause, open the
 battery manufacturer's app. Close it before resuming, so the bridge can reconnect.
 The timer runs on the bridge and the commands only affect its BLE connection.
+
+## Tapo P110 charger monitoring
+
+The optional Bluetti card at the bottom of the PWA reports charger input power
+and the relay state reported by a Tapo P110. Green means the outlet is on,
+neutral means it is off, and a dim icon means the current relay state is
+unavailable. The switch is available when relay state is known.
+
+Deploy `integrations/tapo` as a Node.js 24 Vercel project. Set these Production
+environment variables using the selected plug and an authorized Tapo session.
+
+- `TAPO_THING_HOST`, `TAPO_THING_NAME` and `TAPO_TERMINAL_ID`
+- `TAPO_REFRESH_TOKEN`, `TAPO_APP_KEY_ID` and `TAPO_APP_SIGNING_KEY`
+- `TAPO_AUTH_CA_PEM` and `TAPO_THING_CA_PEM` for TLS verification
+- `BLUETTI_READER_TOKEN` as a dedicated random secret shared with the Worker
+
+Configure the Worker with `BLUETTI_READER_URL` pointing to the Node service's
+`/api/power` route and the same `BLUETTI_READER_TOKEN`. The Node service talks
+to TP-Link's Thing Cloud directly and verifies its TLS certificates. The Worker
+keeps the latest reading in D1 without exposing the Tapo or reader credentials
+to browsers. This integration uses an unofficial TP-Link cloud interface.
+
+Use `BLUETTI_CONTROL_ENABLED=true` to enable manual switching inside the signed-in
+PWA. The button requests the opposite of the displayed relay state and checks
+the state reported by Tapo after sending the command.
+
+To enable automatic cut-off, also set `BLUETTI_AUTO_CUTOFF=true` and add
+`"* * * * *"` alongside `"*/3 * * * *"` in the Worker's cron triggers.
+The minute trigger samples the charger separately from the existing outage
+monitor. It requests relay off if two readings at least one minute apart show
+less than 10 W with the relay on. A failed reading or an interruption resets
+the low-power window. Enable it on a dedicated charger outlet.

@@ -1,0 +1,65 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { createPowerHandler } from "../integrations/tapo/power-handler.mjs";
+import { getBluetti, monitorBluetti, sampleBluetti } from "../src/bluetti.mjs";
+
+test("Bluetti keeps zero watts and makes old readings unavailable", async (t) => {
+  const settings = new Map();
+  const store = {
+    setting: (name) => settings.get(name),
+    putSetting: (name, value) => settings.set(name, value),
+  };
+  let watts = 7;
+  const handler = createPowerHandler({
+    token: "test-token",
+    readPower: () => watts,
+  });
+  const url = "https://reader.example/";
+  t.mock.method(globalThis, "fetch", (input, init) =>
+    handler(new Request(input, init)),
+  );
+  await sampleBluetti(store, url, "test-token", 1000);
+  assert.equal((await getBluetti(store, 1000)).state, "standby");
+  await assert.rejects(sampleBluetti(store, url, "invalid", 1010), /401/);
+  assert.equal(await getBluetti(store, 1010), null);
+  watts = 0;
+  await sampleBluetti(store, url, "test-token", 1020);
+  assert.equal((await getBluetti(store, 1020)).state, "no-draw");
+  assert.equal(await getBluetti(store, 1621), null);
+});
+
+test("automatic cutoff needs a fresh minute of low draw and confirmed relay on", async (t) => {
+  const settings = new Map();
+  const store = {
+    setting: (name) => settings.get(name),
+    putSetting: (name, value) => settings.set(name, value),
+  };
+  const switched = [];
+  let watts = 7;
+  let relayOn = true;
+  const reader = createPowerHandler({
+    token: "test",
+    readPower: () => watts,
+    readOutlet: () => ({ relayOn }),
+    setOutlet: (target) => {
+      switched.push(target);
+      relayOn = target;
+      return false;
+    },
+  });
+  t.mock.method(globalThis, "fetch", (input, init) =>
+    reader(new Request(input, init)),
+  );
+  const tick = (at) =>
+    monitorBluetti(store, "https://reader.example/power", "test", at, true);
+  await tick(1000);
+  watts = 11;
+  await tick(1060);
+  watts = 7;
+  await tick(1120);
+  await tick(1240);
+  assert.deepEqual(switched, []);
+  await tick(1300);
+  await tick(1360);
+  assert.deepEqual(switched, [false]);
+});
