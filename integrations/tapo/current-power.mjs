@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import { request } from "node:https";
 
 function readThing({ host, accessToken, terminalId, ca }, path, update) {
@@ -123,7 +122,6 @@ export async function setOutletState(session, relayOn) {
   const name = encodeURIComponent(session.thingName);
   const update = JSON.stringify({
     version: shadow.version + 1,
-    dedupId: randomUUID(),
     state: { desired: { on: relayOn } },
   });
   await readThing(session, `/v1/things/${name}/shadows`, update);
