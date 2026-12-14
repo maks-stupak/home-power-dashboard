@@ -12,6 +12,7 @@ let pending;
 let refreshedAt = 0;
 
 function updateButtons() {
+  byId("outage-history-page").textContent = `Page ${index + 1}`;
   newer.disabled = Boolean(pending) || index === 0;
   older.disabled = Boolean(pending) || nextCursor === null;
 }

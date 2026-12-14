@@ -273,7 +273,14 @@
         <section class="card stats" aria-labelledby="daily-details-title">
           <h2 id="daily-details-title">Day details</h2>
           <details id="daily-calendar" hidden>
-            <summary id="daily-selected"></summary>
+            <summary id="daily-selected" class="day-picker">
+              <span class="day-picker-copy">
+                <span class="day-picker-label">Choose a day</span>
+                <strong id="daily-selected-date"></strong>
+              </span>
+              <span id="daily-today" class="status-chip" hidden>Today</span>
+              <span class="day-picker-chevron" aria-hidden="true"></span>
+            </summary>
             <div id="daily-calendar-months"></div>
           </details>
           <div id="daily-details" aria-live="polite" hidden>
@@ -287,7 +294,10 @@
                 <dd id="day-power-off"></dd>
               </div>
             </dl>
-            <div id="daily-intervals"></div>
+            <section class="day-outages" aria-labelledby="daily-outages-title">
+              <h3 id="daily-outages-title">Outages on this day</h3>
+              <div id="daily-intervals"></div>
+            </section>
           </div>
         </section>
         <section id="bluetti-card" class="card" hidden>
@@ -349,11 +359,26 @@
             <p id="outage-history-status" class="muted" role="status"></p>
             <div id="intervals"></div>
             <nav class="outage-pagination" aria-label="Outage history pages">
-              <button type="button" id="outage-history-newer" disabled>
-                Newer
+              <button
+                type="button"
+                id="outage-history-older"
+                aria-label="Older outages"
+                title="Older outages"
+                disabled
+              >
+                ‹
               </button>
-              <button type="button" id="outage-history-older" disabled>
-                Older
+              <span id="outage-history-page" class="muted" aria-live="polite"
+                >Page 1</span
+              >
+              <button
+                type="button"
+                id="outage-history-newer"
+                aria-label="Newer outages"
+                title="Newer outages"
+                disabled
+              >
+                ›
               </button>
             </nav>
           </details>

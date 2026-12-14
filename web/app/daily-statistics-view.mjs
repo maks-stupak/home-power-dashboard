@@ -5,6 +5,12 @@ const dateLabel = new Intl.DateTimeFormat("en-GB", {
   month: "short",
   timeZone: "UTC",
 });
+const selectedDateLabel = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short",
+  day: "numeric",
+  month: "long",
+  timeZone: "UTC",
+});
 const monthLabel = new Intl.DateTimeFormat("en-GB", {
   month: "long",
   year: "numeric",
@@ -81,7 +87,7 @@ function renderAverages() {
     dateRow.replaceChildren(
       ...dates.map((date) => {
         const tick = document.createElement("span");
-        tick.textContent = String(date.getUTCDate());
+        tick.textContent = dateLabel.format(date);
         return tick;
       }),
     );
@@ -124,7 +130,10 @@ function renderDay() {
   const target = byId("daily-intervals");
   target.replaceChildren();
   if (!day) return;
-  byId("daily-selected").textContent = dateLabel.format(calendarDate(day.date));
+  byId("daily-selected-date").textContent = selectedDateLabel.format(
+    calendarDate(day.date),
+  );
+  byId("daily-today").hidden = day.date !== statistics.today;
   for (const button of byId("daily-calendar-months").querySelectorAll(
     "button",
   )) {
@@ -165,6 +174,13 @@ function renderCalendar() {
     title.textContent = monthLabel.format(calendarDate(`${month}-01`));
     const options = document.createElement("div");
     options.className = "daily-calendar-days";
+    for (const label of ["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"]) {
+      const name = document.createElement("span");
+      name.className = "calendar-weekday";
+      name.textContent = label;
+      name.setAttribute("aria-hidden", "true");
+      options.append(name);
+    }
     const weekday = (calendarDate(`${month}-01`).getUTCDay() + 6) % 7;
     for (const { date } of [...days].reverse()) {
       const number = calendarDate(date).getUTCDate();
@@ -174,8 +190,13 @@ function renderCalendar() {
       button.dataset.date = date;
       button.textContent = String(number);
       button.style.gridColumnStart = String((offset % 7) + 1);
-      button.style.gridRowStart = String(Math.floor(offset / 7) + 1);
-      button.setAttribute("aria-label", dateLabel.format(calendarDate(date)));
+      button.style.gridRowStart = String(Math.floor(offset / 7) + 2);
+      const today = date === statistics.today;
+      button.setAttribute(
+        "aria-label",
+        `${selectedDateLabel.format(calendarDate(date))}${today ? ", today" : ""}`,
+      );
+      if (today) button.setAttribute("aria-current", "date");
       button.addEventListener("click", () => {
         selectedDate = date;
         renderDay();
