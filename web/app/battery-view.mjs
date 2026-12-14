@@ -90,7 +90,7 @@ export function renderBattery(enabled, reading, powerStatus) {
   byId("battery-mode").textContent = mode.label;
   byId("battery-mode").dataset.tone = mode.tone;
   byId("battery-level").dataset.tone = mode.tone;
-  byId("battery-level").dataset.motion = reading.stale
+  byId("battery-level").parentElement.dataset.motion = reading.stale
     ? ""
     : currentAmps >= IDLE_CURRENT_AMPS && chargePercent < 100
       ? "charging"

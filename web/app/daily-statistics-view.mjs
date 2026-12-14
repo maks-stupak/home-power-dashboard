@@ -72,7 +72,20 @@ function renderAverages() {
     .join(" ");
   const chart = byId("daily-chart");
   const label = byId("daily-range-label");
-  chart.hidden = label.hidden = false;
+  const dateRow = byId("daily-dates");
+  chart.hidden = false;
+  label.hidden = period !== 30;
+  dateRow.hidden = period === 30;
+  if (!dateRow.hidden) {
+    dateRow.style.setProperty("--daily-columns", dates.length);
+    dateRow.replaceChildren(
+      ...dates.map((date) => {
+        const tick = document.createElement("span");
+        tick.textContent = String(date.getUTCDate());
+        return tick;
+      }),
+    );
+  }
   chart.style.setProperty("--daily-columns", dates.length);
   chart.replaceChildren(
     ...dates.map((date) => {

@@ -80,6 +80,10 @@
                   aria-label="Battery charge"
                 ></progress>
                 <strong id="battery-charge" aria-hidden="true"></strong>
+                <span class="battery-energy-symbol" aria-hidden="true">
+                  <span class="charge-symbol">⚡︎</span>
+                  <span class="discharge-symbol">↓</span>
+                </span>
               </div>
             </div>
             <p id="battery-forecast" class="battery-forecast muted" hidden></p>
@@ -171,8 +175,14 @@
             </button>
           </div>
           <div id="dtek-summary" aria-live="polite">
-            <p id="dtek-notice">No DTEK update yet.</p>
-            <p id="dtek-updated" class="muted"></p>
+            <div id="dtek-result">
+              <p id="dtek-notice">No DTEK update yet.</p>
+              <p id="dtek-updated" class="muted"></p>
+            </div>
+            <p id="dtek-loader" class="dtek-loader" role="status" hidden>
+              <span class="dtek-spinner" aria-hidden="true"></span>
+              Checking DTEK…
+            </p>
             <p id="dtek-refresh-status" class="muted" role="status"></p>
           </div>
           <details id="dtek-disclosure" class="card-disclosure" hidden>
@@ -191,9 +201,9 @@
           aria-labelledby="schedule-title"
           hidden
         >
-          <div class="utility">
+          <div class="card-heading">
             <h2 id="schedule-title">Planned outages</h2>
-            <span id="schedule-group" class="battery-mode" hidden></span>
+            <span id="schedule-group" class="status-chip" hidden></span>
           </div>
           <div
             id="schedule-days"
@@ -250,6 +260,12 @@
             class="daily-chart"
             role="group"
             aria-label="Power on and off by day"
+            hidden
+          ></div>
+          <div
+            id="daily-dates"
+            class="daily-dates"
+            aria-hidden="true"
             hidden
           ></div>
           <p id="daily-range-label" class="daily-range-label muted" hidden></p>

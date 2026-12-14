@@ -39,6 +39,18 @@ export function dtekIsStale(snapshot, now) {
   return !snapshot?.checkedAt || now - snapshot.checkedAt >= 300;
 }
 
+export function setDtekLoading(loading, message = "") {
+  byId("dtek-loader").hidden = !loading;
+  byId("dtek-result").hidden = loading;
+  byId("refresh-dtek").disabled = loading;
+  byId("dtek-refresh-status").textContent = message;
+  if (loading) byId("dtek-disclosure").hidden = true;
+  else {
+    byId("dtek-disclosure").hidden =
+      byId("dtek-details").hidden && byId("dtek-extra").hidden;
+  }
+}
+
 function renderDtek(snapshot, pending, refreshFailed, now) {
   const notice = [];
   const fields = byId("dtek-details");
@@ -67,18 +79,14 @@ function renderDtek(snapshot, pending, refreshFailed, now) {
   extraNotice.textContent = extra.join("\n");
   extraNotice.hidden = !extra.length;
   fields.hidden = !fields.childElementCount;
-  byId("dtek-disclosure").hidden = fields.hidden && extraNotice.hidden;
   const checked = snapshot
     ? `${dtekIsStale(snapshot, now) ? "Last known · checked" : "Checked"} ${dateAndTime.format(snapshot.checkedAt * 1000)}`
     : "";
-  const update = pending
-    ? "Checking DTEK…"
-    : refreshFailed
-      ? "Latest refresh failed"
-      : "";
   byId("dtek-updated").textContent = checked;
-  byId("dtek-refresh-status").textContent = update;
-  byId("refresh-dtek").disabled = pending;
+  setDtekLoading(
+    pending,
+    !pending && refreshFailed ? "Latest refresh failed" : "",
+  );
 }
 
 export function renderHistory(history, target) {

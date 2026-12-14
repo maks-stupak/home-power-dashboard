@@ -245,10 +245,10 @@ dt,
 }
 
 .daily-column-on {
-  background: #77dca6;
+  background: #52c991;
 }
 .daily-column-off {
-  background: #ff9585;
+  background: #ed7269;
 }
 .daily-range-label {
   margin-top: 0.35rem;
@@ -402,7 +402,7 @@ summary {
   align-items: center;
   flex-wrap: wrap;
   gap: 0.75rem 1rem;
-  margin-block: 0.75rem 0.55rem;
+  margin-block: 1rem 0.55rem;
 }
 
 .battery-gauge {
@@ -410,8 +410,8 @@ summary {
   isolation: isolate;
   display: grid;
   place-items: center start;
-  inline-size: calc(100% - 0.25rem);
-  block-size: 2.8rem;
+  inline-size: calc(100% - 0.4rem);
+  block-size: 3.5rem;
   padding-inline: 0.65rem;
   border: 1px solid #63738a;
   border-radius: 0.7rem;
@@ -423,8 +423,8 @@ summary {
   position: absolute;
   content: "";
   inset-inline-start: 100%;
-  inline-size: 0.25rem;
-  block-size: 0.95rem;
+  inline-size: 0.4rem;
+  block-size: 1.3rem;
   border-radius: 0 0.2rem 0.2rem 0;
   background: #63738a;
 }
@@ -433,7 +433,8 @@ summary {
   font-size: 1.45rem;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 1px 3px #101928;
+  color: #d2e0db;
+  text-shadow: 0 1px 2px #101928;
 }
 
 .battery-forecast {
@@ -442,6 +443,9 @@ summary {
 
 .status-chip,
 .battery-mode {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.9rem;
   padding: 0.3rem 0.6rem;
   border-radius: 0.5rem;
   border: 1px solid var(--border);
@@ -461,7 +465,7 @@ button.status-chip:hover:enabled {
 }
 
 .battery-level {
-  --charge-fill: #2d6e57;
+  --charge-fill: #2b594c;
   position: absolute;
   z-index: -1;
   appearance: none;
@@ -744,45 +748,121 @@ button.status-chip:hover:enabled {
   margin-block-end: 0.65rem;
 }
 
+.battery-energy-symbol {
+  position: absolute;
+  inset-inline-end: 0.8rem;
+  color: #b5d9c8;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+
+.battery-energy-symbol span {
+  display: none;
+}
+
+.battery-gauge[data-motion="charging"] .charge-symbol,
+.battery-gauge[data-motion="discharging"] .discharge-symbol {
+  display: block;
+}
+
+.discharge-symbol {
+  color: #e0b88e;
+}
+
+.dtek-loader {
+  min-height: 4.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  color: var(--muted);
+}
+
+.dtek-spinner {
+  inline-size: 1.2rem;
+  block-size: 1.2rem;
+  border-radius: 50%;
+  border: 2px solid var(--border);
+  border-top-color: #bcd8ff;
+}
+
+#dtek-schedule .schedule-days {
+  gap: 0.35rem;
+}
+
+#dtek-schedule .schedule-days button {
+  min-height: 2rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 0.5rem;
+  font-size: 0.82rem;
+}
+
+#dtek-schedule .schedule-windows {
+  display: grid;
+  gap: 0.35rem;
+}
+
+#dtek-schedule .schedule-windows li {
+  border: 1px solid #314158;
+  border-radius: 0.6rem;
+  padding: 0.5rem 0.65rem;
+  background: #152131;
+}
+
+#dtek-schedule .schedule-windows li[data-highlight] {
+  border-color: #665831;
+  background: #2b2b29;
+}
+
+#schedule-source {
+  margin-block-start: 0.75rem;
+  font-size: 0.78rem;
+}
+
+.daily-dates {
+  display: grid;
+  grid-template-columns: repeat(var(--daily-columns), minmax(0, 1fr));
+  gap: clamp(2px, 0.6vw, 8px);
+  margin-block-start: 0.35rem;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.daily-column-on,
+.daily-column-off {
+  border-radius: 0.15rem;
+}
+
 @media (prefers-reduced-motion: no-preference) {
-  .battery-level[data-motion="charging"]::-webkit-progress-value,
-  .battery-level[data-motion="discharging"]::-webkit-progress-value {
-    background-image: linear-gradient(
-      100deg,
-      transparent 35%,
-      #ffffff12 50%,
-      transparent 65%
-    );
-    background-size: 220% 100%;
-    animation: battery-flow 5s ease-in-out infinite;
+  .dtek-spinner {
+    animation: dtek-check 0.85s linear infinite;
   }
 
-  .battery-level[data-motion="charging"]::-moz-progress-bar,
-  .battery-level[data-motion="discharging"]::-moz-progress-bar {
-    background-image: linear-gradient(
-      100deg,
-      transparent 35%,
-      #ffffff12 50%,
-      transparent 65%
-    );
-    background-size: 220% 100%;
-    animation: battery-flow 5s ease-in-out infinite;
+  .battery-gauge[data-motion="charging"] .charge-symbol,
+  .battery-gauge[data-motion="discharging"] .discharge-symbol {
+    animation: energy-pulse 2.8s ease-in-out infinite;
   }
 
-  .battery-level[data-motion="discharging"]::-webkit-progress-value {
-    animation-direction: reverse;
-  }
-
-  .battery-level[data-motion="discharging"]::-moz-progress-bar {
+  .battery-gauge[data-motion="discharging"] .discharge-symbol {
     animation-direction: reverse;
   }
 }
 
-@keyframes battery-flow {
-  from {
-    background-position: 100% 0;
-  }
+@keyframes dtek-check {
   to {
-    background-position: -80% 0;
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes energy-pulse {
+  0%,
+  100% {
+    opacity: 0.65;
+    transform: translateY(1px);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-2px);
   }
 }

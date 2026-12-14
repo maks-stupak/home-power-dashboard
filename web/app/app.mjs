@@ -7,7 +7,11 @@ import {
   resetOutageHistory,
 } from "./outage-history-view.mjs";
 import { renderBattery } from "./battery-view.mjs";
-import { dtekIsStale, renderDashboard } from "./dashboard-view.mjs";
+import {
+  dtekIsStale,
+  renderDashboard,
+  setDtekLoading,
+} from "./dashboard-view.mjs";
 import { renderDailyStatistics } from "./daily-statistics-view.mjs";
 
 const byId = (id) => document.getElementById(id);
@@ -171,8 +175,7 @@ function refreshDtekOnOpen(data, force = false) {
 async function refreshDtek() {
   if (startingDtek || dtekPending) return;
   startingDtek = true;
-  dtekButton.disabled = true;
-  byId("dtek-refresh-status").textContent = "Checking DTEK…";
+  setDtekLoading(true);
   try {
     const response = await fetch("/app/api/dtek", { method: "POST" });
     if (response.status === 401) return showLogin();
@@ -180,12 +183,10 @@ async function refreshDtek() {
     await dashboardRequest;
     if (dashboard.hidden) return;
     dtekPending = true;
-    byId("dtek-refresh-status").textContent = "Checking DTEK…";
+    setDtekLoading(true);
     await loadDashboard();
   } catch {
-    byId("dtek-refresh-status").textContent =
-      "Could not start the DTEK lookup.";
-    dtekButton.disabled = false;
+    setDtekLoading(false, "Could not start the DTEK lookup.");
   } finally {
     startingDtek = false;
   }
