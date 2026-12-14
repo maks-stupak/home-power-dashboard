@@ -35,7 +35,11 @@ const dtekFields = new Map([
   ["Оновлено ДТЕК", "Дата оновлення інформації"],
 ]);
 
-function renderDtek(snapshot, pending, refreshFailed) {
+export function dtekIsStale(snapshot, now) {
+  return !snapshot?.checkedAt || now - snapshot.checkedAt >= 300;
+}
+
+function renderDtek(snapshot, pending, refreshFailed, now) {
   const notice = [];
   const fields = byId("dtek-details");
   fields.replaceChildren();
@@ -59,13 +63,17 @@ function renderDtek(snapshot, pending, refreshFailed) {
   }
   byId("dtek-notice").textContent = notice.join("\n");
   fields.hidden = !fields.childElementCount;
-  byId("dtek-updated").textContent = pending
+  const checked = snapshot
+    ? `${dtekIsStale(snapshot, now) ? "Last known · checked" : "Checked"} ${dateAndTime.format(snapshot.checkedAt * 1000)}`
+    : "";
+  const update = pending
     ? "Checking DTEK…"
-    : snapshot
-      ? `Checked ${time.format(snapshot.checkedAt * 1000)}${refreshFailed ? " · Latest refresh failed" : ""}`
-      : refreshFailed
-        ? "DTEK data is unavailable right now."
-        : "";
+    : refreshFailed
+      ? "Latest refresh failed"
+      : "";
+  byId("dtek-updated").textContent =
+    [checked, update].filter(Boolean).join(" · ") ||
+    (refreshFailed ? "DTEK data is unavailable right now." : "");
   byId("refresh-dtek").disabled = pending;
 }
 
@@ -138,5 +146,10 @@ export function renderDashboard(data) {
     : "—";
   byId("history-window").textContent =
     `${dateAndTime.format(data.windowStart * 1000)} → ${dateAndTime.format(data.windowEnd * 1000)}`;
-  renderDtek(data.dtek, data.dtekPending, data.dtekRefreshFailed);
+  renderDtek(
+    data.dtek,
+    data.dtekPending,
+    data.dtekRefreshFailed,
+    data.windowEnd,
+  );
 }

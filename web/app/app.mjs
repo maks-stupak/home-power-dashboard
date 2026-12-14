@@ -7,7 +7,7 @@ import {
   resetOutageHistory,
 } from "./outage-history-view.mjs";
 import { renderBattery } from "./battery-view.mjs";
-import { renderDashboard } from "./dashboard-view.mjs";
+import { dtekIsStale, renderDashboard } from "./dashboard-view.mjs";
 import { renderDailyStatistics } from "./daily-statistics-view.mjs";
 
 const byId = (id) => document.getElementById(id);
@@ -71,6 +71,7 @@ async function requestDashboard() {
     ) {
       void loadStatistics();
     }
+    return data;
   } catch {
     feedback.textContent = dashboard.hidden
       ? "Can't reach Home Power. Check your connection and refresh."
@@ -121,9 +122,13 @@ async function refreshPower() {
   }
 }
 
-async function loadPage() {
-  await loadDashboard();
-  await Promise.all([loadStatistics(), refreshPower()]);
+async function loadPage({ forceDtek = false } = {}) {
+  const data = await loadDashboard();
+  await Promise.all([
+    loadStatistics(),
+    refreshPower(),
+    refreshDtekOnOpen(data, forceDtek),
+  ]);
 }
 
 async function signIn(key) {
@@ -148,14 +153,32 @@ loginForm.addEventListener("submit", (event) => {
 });
 
 let startingDtek = false;
+let lastAutoDtekAttempt = 0;
+
+function refreshDtekOnOpen(data, force = false) {
+  if (!data || dashboard.hidden) return;
+  if (force) return refreshDtek();
+  const now = Date.now();
+  if (
+    data.dtekPending ||
+    !dtekIsStale(data.dtek, data.windowEnd) ||
+    now - lastAutoDtekAttempt < 60_000
+  )
+    return;
+  lastAutoDtekAttempt = now;
+  return refreshDtek();
+}
 async function refreshDtek() {
   if (startingDtek || dtekPending) return;
   startingDtek = true;
   dtekButton.disabled = true;
+  byId("dtek-updated").textContent = "Checking DTEK…";
   try {
     const response = await fetch("/app/api/dtek", { method: "POST" });
     if (response.status === 401) return showLogin();
     if (!response.ok) throw new Error("Lookup unavailable");
+    await dashboardRequest;
+    if (dashboard.hidden) return;
     dtekPending = true;
     byId("dtek-updated").textContent = "Checking DTEK…";
     await loadDashboard();
@@ -168,9 +191,8 @@ async function refreshDtek() {
 }
 
 async function refreshAll() {
-  await loadPage();
+  await loadPage({ forceDtek: true });
   if (!dashboard.hidden) void loadSchedule(true);
-  if (!dashboard.hidden) await refreshDtek();
 }
 
 refresh.addEventListener("click", refreshAll);
@@ -185,8 +207,15 @@ logout.addEventListener("click", async () => {
   }
 });
 
+async function resumeDashboard() {
+  const data = await loadDashboard();
+  await Promise.all([refreshPower(), refreshDtekOnOpen(data)]);
+}
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden) void loadDashboard().then(refreshPower);
+  if (!document.hidden) void resumeDashboard();
+});
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted && !document.hidden) void resumeDashboard();
 });
 setInterval(() => {
   if (!document.hidden && !dashboard.hidden) loadDashboard();
