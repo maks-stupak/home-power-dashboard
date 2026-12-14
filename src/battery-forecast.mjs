@@ -99,9 +99,13 @@ export async function batteryForecast(store, latest, now) {
     prior.elapsed < 10 * MINUTE
       ? 1
       : MAX_RECENT_WEIGHT * Math.min(recent.elapsed / recentWindow, 1);
-  const amps = weight * recent.amps + (1 - weight) * prior.amps;
-
-  if (prior.elapsed < 10 * MINUTE && recent.elapsed < 2 * MINUTE) return null;
+  const shortHistory =
+    prior.elapsed < 10 * MINUTE && recent.elapsed < 2 * MINUTE;
+  if (!charging && shortHistory) return null;
+  const amps =
+    charging && shortHistory
+      ? currentAmps
+      : weight * recent.amps + (1 - weight) * prior.amps;
   const capacity = fullCapacity(samples, latest);
   const neededAh = charging
     ? capacity - remainingAh

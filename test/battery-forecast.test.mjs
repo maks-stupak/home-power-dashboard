@@ -54,9 +54,16 @@ test("a half-hour drop in load only nudges the daily discharge forecast", async 
 test("battery forecasts require fresh readings and never treat idle as charging", async () => {
   assert.equal(await batteryForecast(store([]), reading(3, 10), now), null);
   assert.equal(await batteryForecast(store([]), reading(0, 0), now), null);
-  assert.equal(await batteryForecast(store([]), reading(0, 10), now), null);
+  assert.equal(await batteryForecast(store([]), reading(0, -10), now), null);
   assert.deepEqual(await batteryForecast(store([]), reading(0, -10, 9), now), {
     targetPercent: 10,
     seconds: 0,
   });
+});
+
+test("a fresh charging reading gives an initial forecast while the run is short", async () => {
+  const latest = { ...reading(0, 17.69, 73), remainingAh: 73.1 };
+  const forecast = await batteryForecast(store([]), latest, now);
+  assert.equal(forecast.targetPercent, 100);
+  assert.ok(forecast.seconds > 90 * 60 && forecast.seconds < 93 * 60);
 });

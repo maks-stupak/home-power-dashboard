@@ -10,10 +10,23 @@ const measuredTime = new Intl.DateTimeFormat("en-GB", {
   minute: "2-digit",
 });
 
-function formatForecast(forecast) {
+const forecastClock = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Kyiv",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+const kyivDate = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Europe/Kyiv",
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+});
+
+function formatForecast(forecast, measuredAt, now) {
   const { targetPercent, seconds } = forecast;
   if (!seconds) return `At or below ${targetPercent}% reserve`;
-  const minutes = Math.max(5, Math.round(seconds / 300) * 5);
+  const remainingSeconds = Math.max(0, seconds - (now - measuredAt) / 1000);
+  const minutes = Math.max(5, Math.round(remainingSeconds / 300) * 5);
   const hours = Math.floor(minutes / 60);
   const time = [
     hours ? `${hours} h` : "",
@@ -22,14 +35,21 @@ function formatForecast(forecast) {
     .filter(Boolean)
     .join(" ");
   const target = targetPercent === 100 ? "100%" : `${targetPercent}% reserve`;
-  return `About ${time} to ${target}`;
+  const endsAt = now + minutes * 60_000;
+  const clock =
+    kyivDate.format(now) === kyivDate.format(endsAt)
+      ? forecastClock.format(endsAt)
+      : measuredTime.format(endsAt);
+  return `About ${time} to ${target} (${clock})`;
 }
 
 export function renderBattery(enabled, reading) {
   const estimate = byId("battery-forecast");
   const forecast = !reading?.stale && reading?.forecast;
   estimate.hidden = !forecast;
-  estimate.textContent = forecast ? formatForecast(forecast) : "";
+  estimate.textContent = forecast
+    ? formatForecast(forecast, reading.measuredAt, Date.now())
+    : "";
   byId("battery").hidden = !enabled;
   renderBatteryDetails(enabled ? reading : null);
   byId("battery-metrics").hidden = !reading;
