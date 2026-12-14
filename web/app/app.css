@@ -82,11 +82,6 @@ body {
   --indicator: #ff937e;
 }
 
-#hero .label {
-  font-weight: 600;
-  font-size: 0.85rem;
-}
-
 #hero #status {
   font-size: clamp(1.45rem, 5vw, 2.05rem);
   line-height: 1.15;
@@ -387,10 +382,19 @@ summary {
   }
 }
 
-#battery-title {
-  color: #d8e2ef;
-  font-size: 1rem;
+#dashboard h2 {
+  color: #e1ebfa;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.25;
   letter-spacing: -0.01em;
+}
+
+.card-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
 }
 
 .battery-overview {
@@ -406,7 +410,7 @@ summary {
   isolation: isolate;
   display: grid;
   place-items: center start;
-  inline-size: min(9.25rem, 100%);
+  inline-size: calc(100% - 0.25rem);
   block-size: 2.8rem;
   padding-inline: 0.65rem;
   border: 1px solid #63738a;
@@ -436,12 +440,24 @@ summary {
   margin: 0.5rem 0 0;
 }
 
+.status-chip,
 .battery-mode {
   padding: 0.3rem 0.6rem;
   border-radius: 0.5rem;
   border: 1px solid var(--border);
   color: var(--muted);
   font-size: 0.85rem;
+  line-height: 1.25;
+}
+
+button.status-chip {
+  background: #202d3f;
+  color: #e1ebfa;
+  flex-shrink: 0;
+}
+
+button.status-chip:hover:enabled {
+  background: #283850;
 }
 
 .battery-level {
@@ -618,11 +634,11 @@ summary {
   font-variant-numeric: tabular-nums;
 }
 
-.battery-disclosure {
+.card-disclosure {
   margin-block-start: 0.75rem;
 }
 
-.battery-disclosure-summary {
+.card-disclosure-summary {
   display: flex;
   width: fit-content;
   min-height: 2.65rem;
@@ -638,15 +654,15 @@ summary {
   list-style: none;
 }
 
-.battery-disclosure-summary:hover {
+.card-disclosure-summary:hover {
   background: #283850;
 }
 
-.battery-disclosure-summary::-webkit-details-marker {
+.card-disclosure-summary::-webkit-details-marker {
   display: none;
 }
 
-.battery-disclosure-summary::after {
+.card-disclosure-summary::after {
   content: "";
   width: 0.46rem;
   height: 0.46rem;
@@ -655,20 +671,21 @@ summary {
   transform: translateY(-0.1rem) rotate(45deg);
 }
 
-.battery-disclosure[open] > .battery-disclosure-summary {
-  min-width: 2.65rem;
-  justify-content: center;
+.card-disclosure-summary:has(.details-open) {
+  inline-size: 8.2rem;
+  justify-content: space-between;
 }
 
-.battery-disclosure[open] > .battery-disclosure-summary span {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
+.card-disclosure-summary .details-open,
+.card-disclosure[open] > .card-disclosure-summary .details-closed {
+  display: none;
 }
 
-.battery-disclosure[open] > .battery-disclosure-summary::after {
+.card-disclosure[open] > .card-disclosure-summary .details-open {
+  display: inline;
+}
+
+.card-disclosure[open] > .card-disclosure-summary::after {
   transform: translateY(0.1rem) rotate(225deg);
 }
 
@@ -712,4 +729,60 @@ summary {
 
 .battery-level[data-tone="muted"] {
   --charge-fill: #4a5667;
+}
+
+#dtek-extra {
+  margin-block-start: 0.65rem;
+  white-space: pre-line;
+}
+
+#dtek-refresh-status:not(:empty) {
+  margin-block-start: 0.25rem;
+}
+
+.history-disclosure-summary {
+  margin-block-end: 0.65rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .battery-level[data-motion="charging"]::-webkit-progress-value,
+  .battery-level[data-motion="discharging"]::-webkit-progress-value {
+    background-image: linear-gradient(
+      100deg,
+      transparent 35%,
+      #ffffff12 50%,
+      transparent 65%
+    );
+    background-size: 220% 100%;
+    animation: battery-flow 5s ease-in-out infinite;
+  }
+
+  .battery-level[data-motion="charging"]::-moz-progress-bar,
+  .battery-level[data-motion="discharging"]::-moz-progress-bar {
+    background-image: linear-gradient(
+      100deg,
+      transparent 35%,
+      #ffffff12 50%,
+      transparent 65%
+    );
+    background-size: 220% 100%;
+    animation: battery-flow 5s ease-in-out infinite;
+  }
+
+  .battery-level[data-motion="discharging"]::-webkit-progress-value {
+    animation-direction: reverse;
+  }
+
+  .battery-level[data-motion="discharging"]::-moz-progress-bar {
+    animation-direction: reverse;
+  }
+}
+
+@keyframes battery-flow {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -80% 0;
+  }
 }

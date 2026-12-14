@@ -172,7 +172,7 @@ async function refreshDtek() {
   if (startingDtek || dtekPending) return;
   startingDtek = true;
   dtekButton.disabled = true;
-  byId("dtek-updated").textContent = "Checking DTEK…";
+  byId("dtek-refresh-status").textContent = "Checking DTEK…";
   try {
     const response = await fetch("/app/api/dtek", { method: "POST" });
     if (response.status === 401) return showLogin();
@@ -180,10 +180,11 @@ async function refreshDtek() {
     await dashboardRequest;
     if (dashboard.hidden) return;
     dtekPending = true;
-    byId("dtek-updated").textContent = "Checking DTEK…";
+    byId("dtek-refresh-status").textContent = "Checking DTEK…";
     await loadDashboard();
   } catch {
-    byId("dtek-updated").textContent = "Could not start the DTEK lookup.";
+    byId("dtek-refresh-status").textContent =
+      "Could not start the DTEK lookup.";
     dtekButton.disabled = false;
   } finally {
     startingDtek = false;

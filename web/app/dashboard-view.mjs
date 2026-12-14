@@ -61,8 +61,13 @@ function renderDtek(snapshot, pending, refreshFailed, now) {
     row.append(term, value);
     fields.append(row);
   }
-  byId("dtek-notice").textContent = notice.join("\n");
+  const [summary, ...extra] = notice;
+  byId("dtek-notice").textContent = summary ?? "";
+  const extraNotice = byId("dtek-extra");
+  extraNotice.textContent = extra.join("\n");
+  extraNotice.hidden = !extra.length;
   fields.hidden = !fields.childElementCount;
+  byId("dtek-disclosure").hidden = fields.hidden && extraNotice.hidden;
   const checked = snapshot
     ? `${dtekIsStale(snapshot, now) ? "Last known · checked" : "Checked"} ${dateAndTime.format(snapshot.checkedAt * 1000)}`
     : "";
@@ -71,9 +76,8 @@ function renderDtek(snapshot, pending, refreshFailed, now) {
     : refreshFailed
       ? "Latest refresh failed"
       : "";
-  byId("dtek-updated").textContent =
-    [checked, update].filter(Boolean).join(" · ") ||
-    (refreshFailed ? "DTEK data is unavailable right now." : "");
+  byId("dtek-updated").textContent = checked;
+  byId("dtek-refresh-status").textContent = update;
   byId("refresh-dtek").disabled = pending;
 }
 

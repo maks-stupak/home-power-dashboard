@@ -69,6 +69,7 @@ export function renderBattery(enabled, reading, powerStatus) {
   byId("battery").hidden = !enabled;
   renderBatteryDetails(enabled ? reading : null);
   byId("battery-metrics").hidden = !reading;
+  byId("battery-mode").hidden = !reading;
   byId("battery-waiting").hidden = Boolean(reading);
   byId("battery-reading-details").hidden = !reading;
   const status = byId("battery-status");
@@ -89,6 +90,13 @@ export function renderBattery(enabled, reading, powerStatus) {
   byId("battery-mode").textContent = mode.label;
   byId("battery-mode").dataset.tone = mode.tone;
   byId("battery-level").dataset.tone = mode.tone;
+  byId("battery-level").dataset.motion = reading.stale
+    ? ""
+    : currentAmps >= IDLE_CURRENT_AMPS && chargePercent < 100
+      ? "charging"
+      : currentAmps <= -IDLE_CURRENT_AMPS
+        ? "discharging"
+        : "";
   byId("battery-power").textContent = `${watts.toFixed(1)} W`;
   byId("battery-voltage").textContent = `${voltageVolts.toFixed(2)} V`;
   byId("battery-current").textContent = `${currentAmps.toFixed(2)} A`;

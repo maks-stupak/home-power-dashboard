@@ -46,7 +46,7 @@
           data-state="unknown"
           aria-live="polite"
         >
-          <div class="label"><span class="dot"></span> Grid power</div>
+          <h2 class="label"><span class="dot"></span> Grid power</h2>
           <h1 id="status">Checking status</h1>
           <p id="offline-duration" class="offline-duration" hidden></p>
           <p id="updated" class="muted"></p>
@@ -59,7 +59,14 @@
           aria-labelledby="battery-title"
           hidden
         >
-          <h2 id="battery-title">Home UPS</h2>
+          <div class="card-heading">
+            <h2 id="battery-title">Home UPS</h2>
+            <span
+              id="battery-mode"
+              class="status-chip battery-mode"
+              hidden
+            ></span>
+          </div>
           <p id="battery-waiting" class="muted" hidden>
             Waiting for the first battery reading.
           </p>
@@ -74,13 +81,13 @@
                 ></progress>
                 <strong id="battery-charge" aria-hidden="true"></strong>
               </div>
-              <span id="battery-mode" class="battery-mode"></span>
             </div>
             <p id="battery-forecast" class="battery-forecast muted" hidden></p>
           </div>
-          <details class="battery-disclosure">
-            <summary class="battery-disclosure-summary">
-              <span>View details</span>
+          <details class="card-disclosure">
+            <summary class="card-disclosure-summary">
+              <span class="details-closed">View details</span>
+              <span class="details-open">Hide details</span>
             </summary>
             <div id="battery-reading-details" hidden>
               <dl class="metrics battery-details">
@@ -156,16 +163,26 @@
           </details>
         </section>
 
-        <section class="card">
-          <div class="utility">
-            <h2>DTEK</h2>
-            <button id="refresh-dtek" type="button">Refresh DTEK</button>
+        <section class="card" aria-labelledby="dtek-title">
+          <div class="card-heading">
+            <h2 id="dtek-title">DTEK</h2>
+            <button id="refresh-dtek" class="status-chip" type="button">
+              Refresh DTEK
+            </button>
           </div>
           <div id="dtek-summary" aria-live="polite">
             <p id="dtek-notice">No DTEK update yet.</p>
-            <dl id="dtek-details" hidden></dl>
+            <p id="dtek-updated" class="muted"></p>
+            <p id="dtek-refresh-status" class="muted" role="status"></p>
           </div>
-          <p id="dtek-updated" class="muted"></p>
+          <details id="dtek-disclosure" class="card-disclosure" hidden>
+            <summary class="card-disclosure-summary">
+              <span class="details-closed">View details</span>
+              <span class="details-open">Hide details</span>
+            </summary>
+            <p id="dtek-extra" class="muted" hidden></p>
+            <dl id="dtek-details" hidden></dl>
+          </details>
         </section>
 
         <section
@@ -201,35 +218,6 @@
           <p id="schedule-source" class="muted" hidden>
             Source: YASNO schedule. Actual outages may differ.
           </p>
-        </section>
-
-        <section class="card stats">
-          <h2>Last 24 hours</h2>
-          <p id="history-window" class="muted"></p>
-          <dl class="metrics">
-            <div>
-              <dt>Time offline</dt>
-              <dd id="total">—</dd>
-            </div>
-            <div>
-              <dt>Outage intervals</dt>
-              <dd id="count">—</dd>
-            </div>
-          </dl>
-        </section>
-
-        <section class="card stats" aria-labelledby="outage-history-title">
-          <h2 id="outage-history-title">Outage history</h2>
-          <p id="outage-history-status" class="muted" role="status"></p>
-          <div id="intervals"></div>
-          <nav class="outage-pagination" aria-label="Outage history pages">
-            <button type="button" id="outage-history-newer" disabled>
-              Newer
-            </button>
-            <button type="button" id="outage-history-older" disabled>
-              Older
-            </button>
-          </nav>
         </section>
 
         <section class="card stats" aria-labelledby="daily-statistics-title">
@@ -324,6 +312,35 @@
           </p>
           <button id="bluetti-toggle" type="button" hidden></button>
           <p id="bluetti-command-status" class="muted" role="status"></p>
+        </section>
+        <section class="card stats">
+          <h2>Last 24 hours</h2>
+          <p id="history-window" class="muted"></p>
+          <dl class="metrics">
+            <div>
+              <dt>Time offline</dt>
+              <dd id="total">—</dd>
+            </div>
+            <div>
+              <dt>Outage intervals</dt>
+              <dd id="count">—</dd>
+            </div>
+          </dl>
+          <details class="card-disclosure">
+            <summary class="card-disclosure-summary history-disclosure-summary">
+              Outage history
+            </summary>
+            <p id="outage-history-status" class="muted" role="status"></p>
+            <div id="intervals"></div>
+            <nav class="outage-pagination" aria-label="Outage history pages">
+              <button type="button" id="outage-history-newer" disabled>
+                Newer
+              </button>
+              <button type="button" id="outage-history-older" disabled>
+                Older
+              </button>
+            </nav>
+          </details>
         </section>
       </div>
 

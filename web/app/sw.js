@@ -1,4 +1,4 @@
-const cacheName = "home-power-shell-v33";
+const cacheName = "home-power-shell-v34";
 const shell = [
   "/app/",
   "/app/app.css",
