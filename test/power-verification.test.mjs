@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  claimTapoLossConfirmation,
   resolveGridPower,
   verifyPowerState,
 } from "../src/power-verification.mjs";
@@ -69,4 +70,36 @@ test("Tapo can corroborate power without turning an API error into an outage", a
   assert.equal(await resolveGridPower(env, store, 0, 1000), null);
   online = null;
   assert.equal(await resolveGridPower(env, store, null, 1000), null);
+});
+
+test("recent Tapo loss uses the bounded Tuya check only when it can confirm a transition", async () => {
+  let pending = 0;
+  let grid = 1;
+  let heartbeat = 955;
+  let claims = 0;
+  const store = {
+    latestKnownBefore: async () => ({ state: grid }),
+    setting: async (key) =>
+      key === "bluetti_input"
+        ? JSON.stringify({ checkedAt: 900 })
+        : String(pending),
+    bridgeLastSeen: async () => heartbeat,
+    claimLivePowerRefresh: async () => {
+      claims++;
+      return true;
+    },
+  };
+  const env = { TAPO_GRID_SOURCE_ENABLED: "true", BMS_INGEST_TOKEN: "test" };
+  assert.equal(await claimTapoLossConfirmation(env, store, 960), true);
+  heartbeat = 1015;
+  assert.equal(await claimTapoLossConfirmation(env, store, 1020), false);
+  pending = 962;
+  assert.equal(await claimTapoLossConfirmation(env, store, 1020), true);
+  assert.equal(await claimTapoLossConfirmation(env, store, 1080), false);
+  grid = 0;
+  assert.equal(await claimTapoLossConfirmation(env, store, 1020), false);
+  grid = 1;
+  heartbeat = 900;
+  assert.equal(await claimTapoLossConfirmation(env, store, 1020), false);
+  assert.equal(claims, 2);
 });

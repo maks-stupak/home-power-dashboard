@@ -158,6 +158,15 @@ export async function sampleBluetti(store, url, token, now) {
 }
 
 /** @param {import("./types.d.ts").Store} store */
+export async function lastBluettiCheckAt(store) {
+  const saved = await store.setting(SETTING);
+  const previous = /** @type {SavedSample | null} */ (
+    saved ? JSON.parse(saved) : null
+  );
+  return previous?.checkedAt ?? null;
+}
+
+/** @param {import("./types.d.ts").Store} store */
 export async function getLastFullCharge(store) {
   const saved = await store.setting(SETTING);
   const previous = /** @type {SavedSample | null} */ (
@@ -219,11 +228,20 @@ export async function getBluetti(store, now) {
  * @param {string} token
  * @param {number} now
  * @param {boolean} autoCutoff
+ * @param {() => Promise<void>} [onReadFailure]
  */
-export async function monitorBluetti(store, url, token, now, autoCutoff) {
+export async function monitorBluetti(
+  store,
+  url,
+  token,
+  now,
+  autoCutoff,
+  onReadFailure,
+) {
   const reading = await sampleBluetti(store, url, token, now).catch(
     async (error) => {
       if (autoCutoff) await store.putSetting(LOW_POWER, "0");
+      await onReadFailure?.();
       throw error;
     },
   );

@@ -4,6 +4,7 @@ import { bridgeHeartbeat } from "./battery-bridge-http.mjs";
 import { deliverBatteryPush } from "./battery-push.mjs";
 import { handleBatteryTelemetry } from "./battery-http.mjs";
 import { sample } from "./monitor.mjs";
+import { claimTapoLossConfirmation } from "./power-verification.mjs";
 import { handleDashboard } from "./dashboard-http.mjs";
 import { createStore } from "./store.mjs";
 import { handleTelegram } from "./telegram.mjs";
@@ -27,6 +28,13 @@ const worker = {
             env.BLUETTI_READER_TOKEN,
             now,
             autoCutoff,
+            minuteTick
+              ? async () => {
+                  if (await claimTapoLossConfirmation(env, store, now)) {
+                    await sample(env, store, now);
+                  }
+                }
+              : undefined,
           ).catch((error) => {
             console.warn("Bluetti power read failed", error?.name);
           })

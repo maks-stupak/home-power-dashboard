@@ -1,4 +1,4 @@
-import { requestBluetti } from "./bluetti.mjs";
+import { lastBluettiCheckAt, requestBluetti } from "./bluetti.mjs";
 import { MAX_GAP } from "./domain.mjs";
 
 const pendingKey = "tuya_offline_pending";
@@ -80,4 +80,36 @@ export async function resolveGridPower(env, store, tuya, now) {
   if (tuya === 1 || (await tapoConfirmsGrid(env)))
     return verifyPowerState(store, 1, now, useBridge);
   return tuya === 0 ? verifyPowerState(store, 0, now, useBridge) : null;
+}
+
+/**
+ * @param {import("./types.d.ts").Env} env
+ * @param {import("./types.d.ts").Store} store
+ * @param {number} now
+ */
+export async function claimTapoLossConfirmation(env, store, now) {
+  if (
+    env.TAPO_GRID_SOURCE_ENABLED !== "true" ||
+    !env.BMS_INGEST_TOKEN ||
+    Math.floor(now / 60) % 3 === 0
+  )
+    return false;
+  const [last, seen, heartbeat] = await Promise.all([
+    store.latestKnownBefore(now),
+    lastBluettiCheckAt(store),
+    store.bridgeLastSeen(),
+  ]);
+  if (
+    last?.state !== 1 ||
+    !bridgeIsReachable(heartbeat, now) ||
+    seen === null ||
+    seen > now ||
+    now - seen > 135
+  )
+    return false;
+  // The first failed minute is enough to check Tuya. The second is only
+  // needed if Tuya registered an outage candidate that still needs confirmation.
+  if (now - seen > 75 && !(await hasRecentOfflineCandidate(store, now)))
+    return false;
+  return store.claimLivePowerRefresh(now);
 }

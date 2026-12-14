@@ -233,3 +233,9 @@ Tapo must report the configured outlet online and return a successful power
 reading. Zero watts is valid. An offline Tapo outlet or an API error supplies
 no positive evidence, and the existing Tuya and ESP32 checks decide whether
 to record an outage.
+
+With the existing one-minute Tapo trigger enabled, loss of recently available
+Tapo telemetry can also start an early Tuya check. The early check requires a
+reachable ESP32 bridge, skips the minute of a regular Tuya poll and shares the
+existing Tuya live-refresh budget. A second early check is allowed for a pending
+outage confirmation. Once an outage is confirmed, regular polling takes over.
