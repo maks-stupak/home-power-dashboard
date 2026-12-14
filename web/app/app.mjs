@@ -53,7 +53,7 @@ async function requestDashboard() {
     dtekPending = data.dtekPending;
     renderDashboard(data);
     void refreshOutageHistory();
-    renderBattery(data.batteryEnabled, data.battery);
+    renderBattery(data.batteryEnabled, data.battery, data.status);
     renderBluetti(data);
     if (data.batteryEnabled) {
       void initBatteryPush();

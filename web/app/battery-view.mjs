@@ -43,7 +43,23 @@ function formatForecast(forecast, measuredAt, now) {
   return `About ${time} to ${target} (${clock})`;
 }
 
-export function renderBattery(enabled, reading) {
+const IDLE_CURRENT_AMPS = 0.2;
+
+function batteryMode({ currentAmps, chargePercent, stale }, powerStatus) {
+  if (stale) return { label: "Reading outdated", tone: "muted" };
+  if (currentAmps <= -IDLE_CURRENT_AMPS)
+    return { label: "Discharging", tone: "discharging" };
+  if (currentAmps >= IDLE_CURRENT_AMPS)
+    return { label: "Charging", tone: "charging" };
+  if (chargePercent >= 100)
+    return {
+      label: powerStatus === "online" ? "Full · On mains" : "Fully charged",
+      tone: "charging",
+    };
+  return { label: "Standby", tone: "muted" };
+}
+
+export function renderBattery(enabled, reading, powerStatus) {
   const estimate = byId("battery-forecast");
   const forecast = !reading?.stale && reading?.forecast;
   estimate.hidden = !forecast;
@@ -53,6 +69,8 @@ export function renderBattery(enabled, reading) {
   byId("battery").hidden = !enabled;
   renderBatteryDetails(enabled ? reading : null);
   byId("battery-metrics").hidden = !reading;
+  byId("battery-waiting").hidden = Boolean(reading);
+  byId("battery-reading-details").hidden = !reading;
   const status = byId("battery-status");
   const condition = byId("battery-condition");
   const { tone, text } = batteryCondition(reading);
@@ -64,20 +82,15 @@ export function renderBattery(enabled, reading) {
     return;
   }
 
-  const {
-    chargePercent,
-    voltageVolts,
-    currentAmps,
-    remainingAh,
-    stale,
-    measuredAt,
-  } = reading;
+  const { chargePercent, voltageVolts, currentAmps, remainingAh, measuredAt } =
+    reading;
   const watts = Math.abs(voltageVolts * currentAmps);
-  const mode =
-    currentAmps > 0 ? "Charging" : currentAmps < 0 ? "Discharging" : "Idle";
+  const mode = batteryMode(reading, powerStatus);
   byId("battery-charge").textContent = `${chargePercent}%`;
   byId("battery-level").value = chargePercent;
-  byId("battery-mode").textContent = stale ? "Outdated" : mode;
+  byId("battery-mode").textContent = mode.label;
+  byId("battery-mode").dataset.tone = mode.tone;
+  byId("battery-level").dataset.tone = mode.tone;
   byId("battery-power").textContent = `${watts.toFixed(1)} W`;
   byId("battery-voltage").textContent = `${voltageVolts.toFixed(2)} V`;
   byId("battery-current").textContent = `${currentAmps.toFixed(2)} A`;

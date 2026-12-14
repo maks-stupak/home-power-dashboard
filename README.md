@@ -150,7 +150,7 @@ to a 10% reserve while discharging. The discharge estimate uses the last 24 hour
 Up to 20% of the blend comes from the latest two hours of the active discharge.
 The charging estimate uses the latest ten minutes of the active charge. The reserve is for display only.
 Readings are marked outdated after two minutes. Open
-**View BMS details** for individual cell voltages, their current spread in volts
+**View UPS details → Advanced BMS details** for individual cell voltages, their current spread in volts
 and the lowest and highest spread across retained samples.
 Active protection flags are highlighted and a **B** marks cells currently balancing. The current
 bridge firmware also reports balancing, cycle count, the first reported

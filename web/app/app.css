@@ -545,3 +545,57 @@ summary {
   font-size: 1.25rem;
   font-variant-numeric: tabular-nums;
 }
+
+.battery-disclosure {
+  margin-block-start: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+.battery-disclosure-summary {
+  display: flex;
+  min-height: 2.75rem;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  color: var(--muted);
+  font-weight: 600;
+  list-style: none;
+}
+
+.battery-disclosure-summary::-webkit-details-marker {
+  display: none;
+}
+
+.battery-disclosure-summary::after {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-0.15rem) rotate(45deg);
+  margin-inline-end: 0.25rem;
+}
+
+.battery-disclosure[open] > .battery-disclosure-summary::after {
+  transform: translateY(0.1rem) rotate(225deg);
+}
+
+.battery-mode[data-tone="charging"] {
+  color: #98e6b9;
+  background: #1d3733;
+  border-color: #36574d;
+}
+
+.battery-mode[data-tone="discharging"] {
+  color: #ffcf91;
+  background: #392f27;
+  border-color: #63503d;
+}
+
+.battery-level[data-tone="discharging"] {
+  accent-color: #ffcf91;
+}
+
+.battery-level[data-tone="muted"] {
+  accent-color: #8796a9;
+}

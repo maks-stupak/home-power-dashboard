@@ -59,7 +59,10 @@
           aria-labelledby="battery-title"
           hidden
         >
-          <h2 id="battery-title">Battery</h2>
+          <h2 id="battery-title">Home UPS</h2>
+          <p id="battery-waiting" class="muted" hidden>
+            Waiting for the first battery reading.
+          </p>
           <div id="battery-metrics" hidden>
             <div class="battery-overview">
               <strong id="battery-charge"></strong>
@@ -71,61 +74,72 @@
               max="100"
               aria-label="Battery charge"
             ></progress>
-            <p id="battery-forecast" class="battery-forecast muted" hidden></p>
-            <dl class="metrics battery-details">
-              <div>
-                <dt>Power</dt>
-                <dd id="battery-power"></dd>
-              </div>
-              <div>
-                <dt>Voltage</dt>
-                <dd id="battery-voltage"></dd>
-              </div>
-              <div>
-                <dt>Current</dt>
-                <dd id="battery-current"></dd>
-              </div>
-              <div>
-                <dt>Remaining</dt>
-                <dd id="battery-remaining"></dd>
-              </div>
-            </dl>
           </div>
-          <p id="battery-condition" class="battery-condition"></p>
-          <p id="battery-status" class="muted" role="status"></p>
-          <button id="battery-notifications" type="button" hidden>
-            Enable battery alerts
-          </button>
-          <p
-            id="battery-notifications-status"
-            class="muted"
-            role="status"
-            hidden
-          ></p>
-          <button id="battery-notifications-test" type="button" hidden>
-            Send test alert
-          </button>
-          <section
-            id="battery-bridge"
-            class="dashboard-details"
-            aria-labelledby="battery-bridge-title"
-            hidden
-          >
-            <h3 id="battery-bridge-title">BMS connection</h3>
-            <p id="battery-bridge-status" role="status"></p>
-            <button id="battery-bridge-action" type="button">
-              Pause Bluetooth for 10 min
+          <details class="battery-disclosure">
+            <summary class="battery-disclosure-summary">
+              View UPS details
+            </summary>
+            <div id="battery-reading-details" hidden>
+              <p
+                id="battery-forecast"
+                class="battery-forecast muted"
+                hidden
+              ></p>
+              <dl class="metrics battery-details">
+                <div>
+                  <dt>Power</dt>
+                  <dd id="battery-power"></dd>
+                </div>
+                <div>
+                  <dt>Voltage</dt>
+                  <dd id="battery-voltage"></dd>
+                </div>
+                <div>
+                  <dt>Current</dt>
+                  <dd id="battery-current"></dd>
+                </div>
+                <div>
+                  <dt>Remaining</dt>
+                  <dd id="battery-remaining"></dd>
+                </div>
+              </dl>
+            </div>
+            <p id="battery-condition" class="battery-condition"></p>
+            <p id="battery-status" class="muted" role="status"></p>
+            <button id="battery-notifications" type="button" hidden>
+              Enable battery alerts
             </button>
-          </section>
-          <details id="battery-telemetry" class="dashboard-details" hidden>
-            <summary>View BMS details</summary>
-            <dl id="battery-cell-stats" class="metrics battery-details"></dl>
-            <ul
-              id="battery-cells"
-              class="schedule-windows"
-              aria-label="Cell voltages"
-            ></ul>
-            <dl id="battery-diagnostics" class="metrics battery-details"></dl>
+            <p
+              id="battery-notifications-status"
+              class="muted"
+              role="status"
+              hidden
+            ></p>
+            <button id="battery-notifications-test" type="button" hidden>
+              Send test alert
+            </button>
+            <section
+              id="battery-bridge"
+              class="dashboard-details"
+              aria-labelledby="battery-bridge-title"
+              hidden
+            >
+              <h3 id="battery-bridge-title">BMS connection</h3>
+              <p id="battery-bridge-status" role="status"></p>
+              <button id="battery-bridge-action" type="button">
+                Pause Bluetooth for 10 min
+              </button>
+            </section>
+            <details id="battery-telemetry" class="dashboard-details" hidden>
+              <summary>Advanced BMS details</summary>
+              <dl id="battery-cell-stats" class="metrics battery-details"></dl>
+              <ul
+                id="battery-cells"
+                class="schedule-windows"
+                aria-label="Cell voltages"
+              ></ul>
+              <dl id="battery-diagnostics" class="metrics battery-details"></dl>
+            </details>
           </details>
         </section>
 
