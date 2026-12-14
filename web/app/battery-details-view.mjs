@@ -36,17 +36,11 @@ function cellRow(value, index, balanceMask, alert) {
 }
 
 function diagnosticMetrics(diagnostics = {}) {
-  const { cycles, temperatureC, balanceMask, mosMask, protectionMask } =
-    diagnostics;
+  const { balanceMask, mosMask, protectionMask } = diagnostics;
   return [
     Number.isInteger(balanceMask) && [
       "Balancing",
       balanceMask ? "Active" : "Off",
-    ],
-    Number.isInteger(cycles) && ["Cycles", String(cycles)],
-    Number.isFinite(temperatureC) && [
-      "BMS temperature 1",
-      `${temperatureC.toFixed(1)} °C`,
     ],
     Number.isInteger(mosMask) && ["Charge MOS", enabled(mosMask, 1)],
     Number.isInteger(mosMask) && ["Discharge MOS", enabled(mosMask, 2)],
@@ -61,7 +55,7 @@ function diagnosticMetrics(diagnostics = {}) {
 
 export function renderBatteryDetails(reading) {
   const cells = reading?.cellVolts;
-  const details = byId("battery-telemetry");
+  const details = byId("battery-technical-readings");
   details.hidden = !cells?.length;
   if (details.hidden) return;
   const min = Math.min(...cells);

@@ -120,7 +120,7 @@ export function renderDashboard(data) {
     offline: "Power is off",
     unknown: "Status unavailable",
   };
-  byId("hero").dataset.state = data.status;
+  byId("hero").dataset.state = data.homeUnreachable ? "unknown" : data.status;
   byId("status").textContent = data.homeUnreachable
     ? "Home connection unavailable"
     : (states[data.status] ?? states.unknown);

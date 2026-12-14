@@ -46,7 +46,7 @@
           data-state="unknown"
           aria-live="polite"
         >
-          <div class="label"><span class="dot"></span> Smart plug</div>
+          <div class="label"><span class="dot"></span> Grid power</div>
           <h1 id="status">Checking status</h1>
           <p id="offline-duration" class="offline-duration" hidden></p>
           <p id="updated" class="muted"></p>
@@ -65,20 +65,22 @@
           </p>
           <div id="battery-metrics" hidden>
             <div class="battery-overview">
-              <strong id="battery-charge"></strong>
+              <div class="battery-gauge">
+                <progress
+                  id="battery-level"
+                  class="battery-level"
+                  max="100"
+                  aria-label="Battery charge"
+                ></progress>
+                <strong id="battery-charge" aria-hidden="true"></strong>
+              </div>
               <span id="battery-mode" class="battery-mode"></span>
             </div>
-            <progress
-              id="battery-level"
-              class="battery-level"
-              max="100"
-              aria-label="Battery charge"
-            ></progress>
             <p id="battery-forecast" class="battery-forecast muted" hidden></p>
           </div>
           <details class="battery-disclosure">
             <summary class="battery-disclosure-summary">
-              View UPS details
+              <span>View details</span>
             </summary>
             <div id="battery-reading-details" hidden>
               <dl class="metrics battery-details">
@@ -98,43 +100,58 @@
                   <dt>Remaining</dt>
                   <dd id="battery-remaining"></dd>
                 </div>
+                <div id="battery-cycles-metric" hidden>
+                  <dt>Charge cycles</dt>
+                  <dd id="battery-cycles"></dd>
+                </div>
+                <div id="battery-temperature-metric" hidden>
+                  <dt>Battery temperature</dt>
+                  <dd id="battery-temperature"></dd>
+                </div>
               </dl>
             </div>
             <p id="battery-condition" class="battery-condition"></p>
-            <p id="battery-status" class="muted" role="status"></p>
-            <button id="battery-notifications" type="button" hidden>
-              Enable battery alerts
-            </button>
-            <p
-              id="battery-notifications-status"
-              class="muted"
-              role="status"
-              hidden
-            ></p>
-            <button id="battery-notifications-test" type="button" hidden>
-              Send test alert
-            </button>
-            <section
-              id="battery-bridge"
-              class="dashboard-details"
-              aria-labelledby="battery-bridge-title"
-              hidden
-            >
-              <h3 id="battery-bridge-title">BMS connection</h3>
-              <p id="battery-bridge-status" role="status"></p>
-              <button id="battery-bridge-action" type="button">
-                Pause Bluetooth for 10 min
-              </button>
-            </section>
-            <details id="battery-telemetry" class="dashboard-details" hidden>
+            <p id="battery-status" class="muted" role="status" hidden></p>
+            <details id="battery-telemetry" class="dashboard-details">
               <summary>Advanced BMS details</summary>
-              <dl id="battery-cell-stats" class="metrics battery-details"></dl>
-              <ul
-                id="battery-cells"
-                class="schedule-windows"
-                aria-label="Cell voltages"
-              ></ul>
-              <dl id="battery-diagnostics" class="metrics battery-details"></dl>
+              <div id="battery-technical-readings" hidden>
+                <dl
+                  id="battery-cell-stats"
+                  class="metrics battery-details"
+                ></dl>
+                <ul
+                  id="battery-cells"
+                  class="schedule-windows"
+                  aria-label="Cell voltages"
+                ></ul>
+                <dl
+                  id="battery-diagnostics"
+                  class="metrics battery-details"
+                ></dl>
+              </div>
+              <section class="battery-settings" aria-label="Battery settings">
+                <h3 id="battery-bridge-title">Battery settings</h3>
+                <p id="battery-bridge-status" class="muted" role="status"></p>
+                <div class="battery-actions">
+                  <button id="battery-notifications" type="button" hidden>
+                    Enable battery alerts
+                  </button>
+                  <button id="battery-notifications-test" type="button" hidden>
+                    Send test alert
+                  </button>
+                  <div id="battery-bridge" hidden>
+                    <button id="battery-bridge-action" type="button">
+                      Pause Bluetooth for 10 min
+                    </button>
+                  </div>
+                </div>
+                <p
+                  id="battery-notifications-status"
+                  class="muted"
+                  role="status"
+                  hidden
+                ></p>
+              </section>
             </details>
           </details>
         </section>

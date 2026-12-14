@@ -66,8 +66,12 @@ body {
 }
 
 .hero {
-  background: #1a293a;
-  border-top: 3px solid var(--indicator, #b6c4d6);
+  --indicator: #a0afc0;
+  background: radial-gradient(
+    ellipse at top left,
+    color-mix(in srgb, var(--indicator) 10%, var(--panel)),
+    var(--panel) 70%
+  );
 }
 
 .hero[data-state="online"] {
@@ -76,6 +80,24 @@ body {
 
 .hero[data-state="offline"] {
   --indicator: #ff937e;
+}
+
+#hero .label {
+  font-weight: 600;
+  font-size: 0.85rem;
+}
+
+#hero #status {
+  font-size: clamp(1.45rem, 5vw, 2.05rem);
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  margin-block: 0.45rem;
+}
+
+#hero .dot {
+  box-shadow: 0 0 0 0.23rem
+    color-mix(in srgb, var(--indicator) 18%, transparent);
+  margin-inline: 0.15rem 0.25rem;
 }
 
 .offline-duration {
@@ -365,18 +387,49 @@ summary {
   }
 }
 
+#battery-title {
+  color: #d8e2ef;
+  font-size: 1rem;
+  letter-spacing: -0.01em;
+}
+
 .battery-overview {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  margin: 0.45rem 0;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  margin-block: 0.75rem 0.55rem;
+}
+
+.battery-gauge {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center start;
+  inline-size: min(9.25rem, 100%);
+  block-size: 2.8rem;
+  padding-inline: 0.65rem;
+  border: 1px solid #63738a;
+  border-radius: 0.7rem;
+  background: #122031;
+  margin-inline-end: 0.25rem;
+}
+
+.battery-gauge::after {
+  position: absolute;
+  content: "";
+  inset-inline-start: 100%;
+  inline-size: 0.25rem;
+  block-size: 0.95rem;
+  border-radius: 0 0.2rem 0.2rem 0;
+  background: #63738a;
 }
 
 #battery-charge {
-  font-size: clamp(2rem, 8vw, 3rem);
-  line-height: 1.1;
+  font-size: 1.45rem;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 3px #101928;
 }
 
 .battery-forecast {
@@ -384,18 +437,37 @@ summary {
 }
 
 .battery-mode {
-  padding: 0.35rem 0.65rem;
-  border-radius: 999px;
+  padding: 0.3rem 0.6rem;
+  border-radius: 0.5rem;
   border: 1px solid var(--border);
   color: var(--muted);
+  font-size: 0.85rem;
 }
 
 .battery-level {
-  display: block;
-  width: 100%;
-  height: 0.6rem;
-  accent-color: #72e4a6;
-  margin: 0.75rem 0 1rem;
+  --charge-fill: #2d6e57;
+  position: absolute;
+  z-index: -1;
+  appearance: none;
+  inset: 0.18rem;
+  inline-size: calc(100% - 0.36rem);
+  block-size: calc(100% - 0.36rem);
+  border: 0;
+  border-radius: 0.5rem;
+  overflow: hidden;
+  background: transparent;
+}
+
+.battery-level::-webkit-progress-bar {
+  background: transparent;
+}
+
+.battery-level::-webkit-progress-value {
+  background: var(--charge-fill);
+}
+
+.battery-level::-moz-progress-bar {
+  background: var(--charge-fill);
 }
 
 .battery-details dd {
@@ -548,18 +620,26 @@ summary {
 
 .battery-disclosure {
   margin-block-start: 0.75rem;
-  border-top: 1px solid var(--border);
 }
 
 .battery-disclosure-summary {
   display: flex;
-  min-height: 2.75rem;
-  justify-content: space-between;
+  width: fit-content;
+  min-height: 2.65rem;
   align-items: center;
-  gap: 0.75rem;
-  color: var(--muted);
+  gap: 0.65rem;
+  padding-inline: 0.75rem;
+  border: 1px solid #3b4c62;
+  border-radius: 0.65rem;
+  background: #202d3f;
+  color: #e1ebfa;
+  font-size: 0.85rem;
   font-weight: 600;
   list-style: none;
+}
+
+.battery-disclosure-summary:hover {
+  background: #283850;
 }
 
 .battery-disclosure-summary::-webkit-details-marker {
@@ -568,16 +648,50 @@ summary {
 
 .battery-disclosure-summary::after {
   content: "";
-  width: 0.5rem;
-  height: 0.5rem;
+  width: 0.46rem;
+  height: 0.46rem;
   border: solid currentColor;
   border-width: 0 2px 2px 0;
-  transform: translateY(-0.15rem) rotate(45deg);
-  margin-inline-end: 0.25rem;
+  transform: translateY(-0.1rem) rotate(45deg);
+}
+
+.battery-disclosure[open] > .battery-disclosure-summary {
+  min-width: 2.65rem;
+  justify-content: center;
+}
+
+.battery-disclosure[open] > .battery-disclosure-summary span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 
 .battery-disclosure[open] > .battery-disclosure-summary::after {
   transform: translateY(0.1rem) rotate(225deg);
+}
+
+.battery-settings {
+  margin-block-start: 1rem;
+  padding-block-start: 0.8rem;
+  border-top: 1px solid var(--border);
+}
+
+.battery-settings h3 {
+  font-size: 0.95rem;
+  margin-block-end: 0.3rem;
+}
+
+.battery-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block: 0.65rem;
+}
+
+.battery-actions button {
+  font-size: 0.85rem;
 }
 
 .battery-mode[data-tone="charging"] {
@@ -593,9 +707,9 @@ summary {
 }
 
 .battery-level[data-tone="discharging"] {
-  accent-color: #ffcf91;
+  --charge-fill: #79532d;
 }
 
 .battery-level[data-tone="muted"] {
-  accent-color: #8796a9;
+  --charge-fill: #4a5667;
 }

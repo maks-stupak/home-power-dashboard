@@ -77,10 +77,8 @@ export function renderBattery(enabled, reading, powerStatus) {
   condition.textContent = text;
   condition.dataset.tone = tone;
 
-  if (!reading) {
-    status.textContent = "Waiting for the first battery reading.";
-    return;
-  }
+  status.hidden = !reading?.stale;
+  if (!reading) return;
 
   const { chargePercent, voltageVolts, currentAmps, remainingAh, measuredAt } =
     reading;
@@ -97,5 +95,16 @@ export function renderBattery(enabled, reading, powerStatus) {
   byId("battery-remaining").textContent = Number.isFinite(remainingAh)
     ? `${remainingAh.toFixed(1)} Ah`
     : "\u2014";
-  status.textContent = `Last measured ${measuredTime.format(measuredAt)}`;
+  const { cycles, temperatureC } = reading.diagnostics ?? {};
+  byId("battery-cycles-metric").hidden = !Number.isInteger(cycles);
+  byId("battery-cycles").textContent = Number.isInteger(cycles)
+    ? String(cycles)
+    : "";
+  byId("battery-temperature-metric").hidden = !Number.isFinite(temperatureC);
+  byId("battery-temperature").textContent = Number.isFinite(temperatureC)
+    ? `${temperatureC.toFixed(1)} °C`
+    : "";
+  status.textContent = reading.stale
+    ? `BMS data out of date · last received ${measuredTime.format(measuredAt)}`
+    : "";
 }
