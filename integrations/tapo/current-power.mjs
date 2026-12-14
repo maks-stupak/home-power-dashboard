@@ -127,3 +127,14 @@ export async function setOutletState(session, relayOn) {
   await readThing(session, `/v1/things/${name}/shadows`, update);
   return false;
 }
+
+export async function readGridEvidence(session) {
+  const inventory = await readThing(session, "/v2/things?page=0&pageSize=100");
+  const devices = inventory.data ?? inventory.result?.data;
+  const outlet = Array.isArray(devices)
+    ? devices.find((entry) => entry.thingName === session.thingName)
+    : undefined;
+  if (outlet?.status !== 1) return false;
+  await readCurrentPower(session);
+  return true;
+}

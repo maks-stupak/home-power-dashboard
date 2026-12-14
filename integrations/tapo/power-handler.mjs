@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import {
   readCurrentPower,
+  readGridEvidence,
   readOutletState,
   setOutletState,
 } from "./current-power.mjs";
@@ -31,6 +32,12 @@ export function createPowerHandler({
         return Response.json({ confirmed }, { status: confirmed ? 200 : 202 });
       }
       if (request.method !== "GET") return new Response(null, { status: 405 });
+      if (new URL(request.url).searchParams.get("grid") === "1" && readGrid) {
+        return Response.json(
+          { online: await readGrid() },
+          { headers: { "Cache-Control": "no-store" } },
+        );
+      }
       const [watts, outlet] = await Promise.all([readPower(), readOutlet?.()]);
       return Response.json(
         { watts, ...outlet },
@@ -60,6 +67,7 @@ export function createTapoPowerHandler({ token, getSession }) {
     return createPowerHandler({
       token,
       setOutlet: async (relayOn) => setOutletState(await session(), relayOn),
+      readGrid: async () => readGridEvidence(await session()),
       readPower: async () => readCurrentPower(await session()),
       readOutlet: async () =>
         readOutletState(await session()).catch(() => null),

@@ -1,4 +1,4 @@
-import { verifyPowerState } from "./power-verification.mjs";
+import { resolveGridPower } from "./power-verification.mjs";
 import { readOnline } from "./tuya.mjs";
 
 const snapshotKey = "tuya_live_snapshot";
@@ -27,19 +27,11 @@ export async function refreshLivePower(env, store, now) {
     return new Response(null, { status: 204, headers });
   }
 
-  let state;
-  try {
-    state = await verifyPowerState(
-      store,
-      await readOnline(env, store),
-      now,
-      Boolean(env.BMS_INGEST_TOKEN),
-    );
-  } catch {
-    return new Response(null, { status: 503, headers });
+  const tuya = await readOnline(env, store).catch(() => null);
+  const state = await resolveGridPower(env, store, tuya, now);
+  if (state === null) {
+    return new Response(null, { status: tuya === null ? 503 : 204, headers });
   }
-
-  if (state === null) return new Response(null, { status: 204, headers });
   await store.putSetting(snapshotKey, JSON.stringify({ ts: now, state }));
   return new Response(null, { status: 204, headers });
 }

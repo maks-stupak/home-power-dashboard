@@ -104,6 +104,7 @@ export interface Env {
   DTEK_RESULT_SECRET?: string;
   BLUETTI_READER_URL?: string;
   BLUETTI_READER_TOKEN?: string;
+  TAPO_GRID_SOURCE_ENABLED?: string;
   BLUETTI_CONTROL_ENABLED?: string;
   BLUETTI_AUTO_CUTOFF?: string;
   DTEK_SCHEDULE_GROUP?: string;

@@ -1,4 +1,4 @@
-import { verifyPowerState } from "./power-verification.mjs";
+import { resolveGridPower } from "./power-verification.mjs";
 import {
   dailySummaryEnd,
   duration,
@@ -36,20 +36,19 @@ async function statusNotice(store, state, previous, now) {
  * @param {number} now
  */
 export async function sample(env, store, now) {
-  let state = null;
-  try {
-    state = await verifyPowerState(
-      store,
-      await readOnline(env, store),
-      Math.floor(Date.now() / 1000),
-      Boolean(env.BMS_INGEST_TOKEN),
-    );
-  } catch (error) {
+  const tuya = await readOnline(env, store).catch((error) => {
     console.warn(
       "Tuya status unavailable",
       error instanceof Error ? error.name : "",
     );
-  }
+    return null;
+  });
+  const state = await resolveGridPower(
+    env,
+    store,
+    tuya,
+    Math.floor(Date.now() / 1000),
+  );
   const previous = state === null ? null : await store.latestKnownBefore(now);
   const notice = await statusNotice(store, state, previous, now);
   const groupChatId = await store.setting("telegram_group_chat_id");

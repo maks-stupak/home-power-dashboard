@@ -223,3 +223,13 @@ The minute trigger samples the charger separately from the existing outage
 monitor. It requests relay off if two readings at least one minute apart show
 less than 10 W with the relay on. A failed reading or an interruption resets
 the low-power window. Enable it on a dedicated charger outlet.
+
+### Optional grid corroboration
+
+When the Tapo outlet is powered directly from the mains, set
+`TAPO_GRID_SOURCE_ENABLED=true` in the Worker. If Tuya does not confirm grid
+power, the Worker asks the existing Tapo reader for independent evidence.
+Tapo must report the configured outlet online and return a successful power
+reading. Zero watts is valid. An offline Tapo outlet or an API error supplies
+no positive evidence, and the existing Tuya and ESP32 checks decide whether
+to record an outage.
