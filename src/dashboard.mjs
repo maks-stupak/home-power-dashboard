@@ -1,4 +1,4 @@
-import { getBluetti } from "./bluetti.mjs";
+import { getBluetti, getLastFullCharge } from "./bluetti.mjs";
 import { bridgeIsReachable } from "./power-verification.mjs";
 import { batteryForecast } from "./battery-forecast.mjs";
 import { latestLivePower } from "./live-power.mjs";
@@ -65,6 +65,11 @@ export async function getDashboard(
     batteryEnabled,
     bluettiEnabled,
     bluetti,
+    bluettiLastFullCharge: bluettiEnabled
+      ? bluetti
+        ? bluetti.lastFullCharge
+        : await getLastFullCharge(store)
+      : null,
     bluettiReadError:
       bluettiEnabled && !bluetti
         ? await store.setting("bluetti_read_error")

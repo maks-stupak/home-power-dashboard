@@ -33,6 +33,62 @@ export async function requestBluetti(url, token, relayOn) {
 
 /** @typedef {{watts: number, relayOn?: boolean | null, chargingStatus?: string | null, protectionActive?: boolean}} BluettiSample */
 
+/** @typedef {{at: number, estimated: boolean}} FullCharge */
+/** @typedef {BluettiSample & {checkedAt: number, chargingSince?: number | null, standbySince?: number | null, lastFullCharge?: FullCharge | null}} SavedSample */
+
+const CHARGING_WATTS = 15;
+const STANDBY_WATTS = 10;
+
+/** @param {BluettiSample} reading */
+function isCharging(reading) {
+  return (
+    reading.relayOn !== false &&
+    reading.watts >= CHARGING_WATTS &&
+    reading.chargingStatus !== "finished"
+  );
+}
+
+/** @param {BluettiSample} reading @param {SavedSample | null} previous @param {number} now */
+function chargeSession(reading, previous, now) {
+  let lastFullCharge = previous?.lastFullCharge ?? null;
+  const consecutive = previous && now - previous.checkedAt <= MAX_AGE_SECONDS;
+  if (reading.chargingStatus === "finished") {
+    if (consecutive && previous.chargingStatus !== "finished") {
+      lastFullCharge = { at: now, estimated: false };
+    }
+    return { lastFullCharge, chargingSince: null, standbySince: null };
+  }
+  if (isCharging(reading)) {
+    return {
+      lastFullCharge,
+      chargingSince: consecutive ? (previous.chargingSince ?? now) : now,
+      standbySince: null,
+    };
+  }
+  if (
+    consecutive &&
+    previous.chargingSince &&
+    reading.relayOn === true &&
+    reading.watts > 0 &&
+    reading.watts < STANDBY_WATTS
+  ) {
+    const standbySince = previous.standbySince ?? now;
+    if (now - standbySince >= 60) {
+      return {
+        lastFullCharge: { at: standbySince, estimated: true },
+        chargingSince: null,
+        standbySince: null,
+      };
+    }
+    return {
+      lastFullCharge,
+      chargingSince: previous.chargingSince,
+      standbySince,
+    };
+  }
+  return { lastFullCharge, chargingSince: null, standbySince: null };
+}
+
 /** @param {unknown} value */
 function validWatts(value) {
   return typeof value === "number" && Number.isFinite(value) && value >= 0;
@@ -56,9 +112,15 @@ export async function sampleBluetti(store, url, token, now) {
   const reading = /** @type {BluettiSample} */ (await response.json());
   const { watts } = reading;
   if (!validWatts(watts)) throw new Error("Invalid Bluetti power reading");
+  const saved = await store.setting(SETTING);
+  const previous = /** @type {SavedSample | null} */ (
+    saved ? JSON.parse(saved) : null
+  );
+  if (previous && previous.checkedAt > now) return reading;
   await store.putSetting(
     SETTING,
     JSON.stringify({
+      ...chargeSession(reading, previous, now),
       watts,
       relayOn: typeof reading.relayOn === "boolean" ? reading.relayOn : null,
       chargingStatus: reading.chargingStatus === "finished" ? "finished" : null,
@@ -70,6 +132,15 @@ export async function sampleBluetti(store, url, token, now) {
   return reading;
 }
 
+/** @param {import("./types.d.ts").Store} store */
+export async function getLastFullCharge(store) {
+  const saved = await store.setting(SETTING);
+  const previous = /** @type {SavedSample | null} */ (
+    saved ? JSON.parse(saved) : null
+  );
+  return previous?.lastFullCharge ?? null;
+}
+
 /** @param {import("./types.d.ts").Store} store @param {number} now */
 export async function getBluetti(store, now) {
   const [saved, error] = await Promise.all([
@@ -77,16 +148,27 @@ export async function getBluetti(store, now) {
     store.setting("bluetti_read_error"),
   ]);
   if (!saved || error) return null;
+  const reading = /** @type {SavedSample} */ (JSON.parse(saved));
   const { watts, checkedAt, relayOn, chargingStatus, protectionActive } =
-    /** @type {BluettiSample & { checkedAt: number }} */ (JSON.parse(saved));
+    reading;
   if (!validWatts(watts) || now - checkedAt > MAX_AGE_SECONDS) return null;
   return {
     watts,
     checkedAt,
+    chargingSeconds:
+      isCharging(reading) && reading.chargingSince != null
+        ? Math.max(0, checkedAt - reading.chargingSince)
+        : null,
+    lastFullCharge: reading.lastFullCharge ?? null,
     relayOn: relayOn ?? null,
     chargingStatus: chargingStatus ?? null,
     protectionActive: protectionActive === true,
-    state: watts === 0 ? "no-draw" : watts < 15 ? "standby" : "drawing-power",
+    state:
+      watts === 0
+        ? "no-draw"
+        : watts < CHARGING_WATTS
+          ? "standby"
+          : "drawing-power",
   };
 }
 
@@ -105,7 +187,7 @@ export async function monitorBluetti(store, url, token, now, autoCutoff) {
     },
   );
   if (!autoCutoff) return;
-  if (reading.relayOn !== true || reading.watts >= 10) {
+  if (reading.relayOn !== true || reading.watts >= STANDBY_WATTS) {
     await store.putSetting(LOW_POWER, "0");
     return;
   }

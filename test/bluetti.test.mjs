@@ -1,7 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createPowerHandler } from "../integrations/tapo/power-handler.mjs";
-import { getBluetti, monitorBluetti, sampleBluetti } from "../src/bluetti.mjs";
+import {
+  getBluetti,
+  getLastFullCharge,
+  monitorBluetti,
+  sampleBluetti,
+} from "../src/bluetti.mjs";
 
 test("Bluetti keeps zero watts and makes old readings unavailable", async (t) => {
   const settings = new Map();
@@ -62,4 +67,44 @@ test("automatic cutoff needs a fresh minute of low draw and confirmed relay on",
   await tick(1300);
   await tick(1360);
   assert.deepEqual(switched, [false]);
+});
+
+test("Bluetti records elapsed charging and estimates completion after sustained standby", async (t) => {
+  const settings = new Map();
+  const store = {
+    setting: (name) => settings.get(name),
+    putSetting: (name, value) => settings.set(name, value),
+  };
+  let watts = 7;
+  let relayOn = true;
+  const reader = createPowerHandler({
+    token: "test",
+    readPower: () => watts,
+    readOutlet: () => ({ relayOn }),
+  });
+  t.mock.method(globalThis, "fetch", (input, init) =>
+    reader(new Request(input, init)),
+  );
+  const sample = (now) =>
+    sampleBluetti(store, "https://reader.example/power", "test", now);
+  await sample(1000);
+  await sample(1060);
+  assert.equal(await getLastFullCharge(store), null);
+  watts = 519;
+  await sample(1120);
+  await sample(1180);
+  assert.equal((await getBluetti(store, 1180)).chargingSeconds, 60);
+  watts = 7;
+  await sample(1240);
+  assert.equal(await getLastFullCharge(store), null);
+  await sample(1300);
+  relayOn = false;
+  watts = 0;
+  await sample(1360);
+  assert.equal((await getBluetti(store, 1360)).chargingSeconds, null);
+  assert.equal(await getBluetti(store, 1961), null);
+  assert.deepEqual(await getLastFullCharge(store), {
+    at: 1240,
+    estimated: true,
+  });
 });

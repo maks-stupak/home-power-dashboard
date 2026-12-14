@@ -8,9 +8,66 @@ const labels = {
   "drawing-power": "Charger drawing power",
 };
 let relayOn;
+let lastFullCharge;
 let busy = false;
 
+const localDate = new Intl.DateTimeFormat("en-CA", {
+  timeZone: "Europe/Kyiv",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+const localTime = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Kyiv",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+const fullDate = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Kyiv",
+  day: "numeric",
+  month: "short",
+  hour: "2-digit",
+  minute: "2-digit",
+});
+
+function fullChargeTime(at) {
+  const timestamp = at * 1000;
+  const today = localDate.format(Date.now());
+  const yesterday = new Date(`${today}T12:00:00Z`);
+  yesterday.setUTCDate(yesterday.getUTCDate() - 1);
+  const day = localDate.format(timestamp);
+  if (day === today) return `Today, ${localTime.format(timestamp)}`;
+  if (day === localDate.format(yesterday))
+    return `Yesterday, ${localTime.format(timestamp)}`;
+  return fullDate.format(timestamp);
+}
+
+function renderCharging(reading) {
+  const seconds = reading?.chargingSeconds;
+  const last = reading?.lastFullCharge ?? lastFullCharge;
+  const active = Number.isFinite(seconds);
+  byId("bluetti-charge-metrics").hidden = !active && !last;
+  byId("bluetti-duration-metric").hidden = !active;
+  byId("bluetti-full-charge-metric").hidden = !last;
+  if (active) {
+    const minutes = Math.floor(seconds / 60);
+    const hours = Math.floor(minutes / 60);
+    byId("bluetti-duration").textContent = !minutes
+      ? "<1 min"
+      : hours
+        ? `${hours} h ${minutes % 60} min`
+        : `${minutes} min`;
+  }
+  if (last) {
+    byId("bluetti-full-charge-label").textContent = last.estimated
+      ? "Last full charge (estimated)"
+      : "Last full charge";
+    byId("bluetti-full-charge").textContent = fullChargeTime(last.at);
+  }
+}
+
 function renderReading(reading) {
+  renderCharging(reading);
   relayOn = reading?.relayOn;
   byId("bluetti-icon").dataset.state =
     relayOn === true ? "on" : relayOn === false ? "off" : "unknown";
@@ -36,6 +93,7 @@ export function renderBluetti(data) {
   byId("bluetti-card").hidden = !data.bluettiEnabled;
   byId("bluetti-auto").hidden = !data.bluettiAutoCutoff;
   toggle.hidden = !data.bluettiControlEnabled;
+  lastFullCharge = data.bluettiLastFullCharge;
   if (!busy) renderReading(data.bluetti);
 }
 
