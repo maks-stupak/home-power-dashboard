@@ -301,7 +301,15 @@
           </div>
         </section>
         <section id="bluetti-card" class="card" hidden>
-          <h2>Bluetti AC200P</h2>
+          <div class="card-heading">
+            <h2>Bluetti AC200P</h2>
+            <span
+              id="bluetti-status"
+              class="status-chip battery-mode"
+              role="status"
+              >Offline</span
+            >
+          </div>
           <div class="bluetti-reading" aria-live="polite">
             <span
               id="bluetti-icon"
@@ -323,31 +331,42 @@
             </span>
             <div class="bluetti-outlet-state">
               <strong id="bluetti-relay">Outlet unavailable</strong>
-              <span id="bluetti-status" class="muted"></span>
             </div>
             <div class="bluetti-input">
               <strong id="bluetti-watts">—</strong>
               <span class="muted">Charger input</span>
             </div>
           </div>
-          <dl id="bluetti-charge-metrics" class="metrics" hidden>
-            <div id="bluetti-duration-metric" hidden>
-              <dt>Charging duration</dt>
-              <dd id="bluetti-duration"></dd>
-            </div>
-            <div id="bluetti-full-charge-metric" hidden>
-              <dt id="bluetti-full-charge-label">Last full charge</dt>
-              <dd id="bluetti-full-charge"></dd>
-            </div>
-          </dl>
-          <p id="bluetti-protection" class="muted" hidden>
-            Outlet protection active
-          </p>
-          <p id="bluetti-auto" class="muted" hidden>
-            Auto cut-off below 10 W for one minute
-          </p>
-          <button id="bluetti-toggle" type="button" hidden></button>
-          <p id="bluetti-command-status" class="muted" role="status"></p>
+          <details class="card-disclosure">
+            <summary class="card-disclosure-summary">
+              <span class="details-closed">View details</span>
+              <span class="details-open">Hide details</span>
+            </summary>
+            <dl id="bluetti-charge-metrics" class="metrics" hidden>
+              <div id="bluetti-duration-metric" hidden>
+                <dt>Charging duration</dt>
+                <dd id="bluetti-duration"></dd>
+              </div>
+              <div id="bluetti-full-charge-metric" hidden>
+                <dt id="bluetti-full-charge-label">Last full charge</dt>
+                <dd id="bluetti-full-charge"></dd>
+              </div>
+            </dl>
+            <p id="bluetti-protection" class="muted" hidden>
+              Outlet protection active
+            </p>
+            <p id="bluetti-auto" class="muted bluetti-note" hidden>
+              Auto cut-off below 10 W for one minute
+            </p>
+            <button
+              id="bluetti-toggle"
+              class="status-chip"
+              type="button"
+              disabled
+              hidden
+            ></button>
+            <p id="bluetti-command-status" class="muted" role="status"></p>
+          </details>
         </section>
         <section class="card stats">
           <h2>Last 24 hours</h2>

@@ -34,7 +34,7 @@ export async function requestBluetti(url, token, relayOn) {
 /** @typedef {{watts: number, relayOn?: boolean | null, chargingStatus?: string | null, protectionActive?: boolean}} BluettiSample */
 
 /** @typedef {{at: number, estimated: boolean}} FullCharge */
-/** @typedef {BluettiSample & {checkedAt: number, chargingSince?: number | null, standbySince?: number | null, lastFullCharge?: FullCharge | null}} SavedSample */
+/** @typedef {BluettiSample & {checkedAt: number, chargingSince?: number | null, standbySince?: number | null, chargePeakWatts?: number, finishing?: boolean, lastFullCharge?: FullCharge | null}} SavedSample */
 
 const CHARGING_WATTS = 15;
 const STANDBY_WATTS = 10;
@@ -63,6 +63,17 @@ function chargeSession(reading, previous, now) {
       lastFullCharge,
       chargingSince: consecutive ? (previous.chargingSince ?? now) : now,
       standbySince: null,
+      chargePeakWatts: Math.max(
+        reading.watts,
+        consecutive ? (previous.chargePeakWatts ?? 0) : 0,
+      ),
+      finishing: Boolean(
+        consecutive &&
+        previous.chargingSince != null &&
+        (previous.chargePeakWatts ?? 0) >= 300 &&
+        previous.watts <= (previous.chargePeakWatts ?? 0) * 0.8 &&
+        reading.watts <= (previous.chargePeakWatts ?? 0) * 0.8,
+      ),
     };
   }
   if (
@@ -77,13 +88,27 @@ function chargeSession(reading, previous, now) {
       return {
         lastFullCharge: { at: standbySince, estimated: true },
         chargingSince: null,
-        standbySince: null,
+        standbySince,
       };
     }
     return {
       lastFullCharge,
       chargingSince: previous.chargingSince,
       standbySince,
+    };
+  }
+  if (
+    consecutive &&
+    lastFullCharge &&
+    previous.standbySince === lastFullCharge.at &&
+    reading.relayOn === true &&
+    reading.watts > 0 &&
+    reading.watts < STANDBY_WATTS
+  ) {
+    return {
+      lastFullCharge,
+      chargingSince: null,
+      standbySince: previous.standbySince,
     };
   }
   return { lastFullCharge, chargingSince: null, standbySince: null };
@@ -162,6 +187,22 @@ export async function getBluetti(store, now) {
     lastFullCharge: reading.lastFullCharge ?? null,
     relayOn: relayOn ?? null,
     chargingStatus: chargingStatus ?? null,
+    chargePhase:
+      relayOn == null
+        ? "offline"
+        : !relayOn
+          ? "off"
+          : chargingStatus === "finished" ||
+              (reading.standbySince != null &&
+                reading.standbySince === reading.lastFullCharge?.at)
+            ? "completed"
+            : isCharging(reading)
+              ? reading.finishing
+                ? "finishing"
+                : "charging"
+              : reading.standbySince
+                ? "finishing"
+                : "standby",
     protectionActive: protectionActive === true,
     state:
       watts === 0

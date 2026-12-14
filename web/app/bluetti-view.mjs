@@ -2,10 +2,13 @@ const byId = (id) => document.getElementById(id);
 const toggle = byId("bluetti-toggle");
 const feedback = byId("bluetti-command-status");
 const endpoint = "/app/api/bluetti";
-const labels = {
-  "no-draw": "No power draw",
-  standby: "Standby consumption",
-  "drawing-power": "Charger drawing power",
+const phases = {
+  charging: ["Charging", "charging"],
+  finishing: ["Finishing", "discharging"],
+  completed: ["Charging completed", "charging"],
+  off: ["Charger off", "muted"],
+  offline: ["Offline", "muted"],
+  standby: ["Standby", "muted"],
 };
 let relayOn;
 let lastFullCharge;
@@ -71,10 +74,19 @@ function renderReading(reading) {
   relayOn = reading?.relayOn;
   byId("bluetti-icon").dataset.state =
     relayOn === true ? "on" : relayOn === false ? "off" : "unknown";
-  byId("bluetti-status").textContent =
-    reading?.chargingStatus === "finished"
-      ? "Charge Guard finished"
-      : (labels[reading?.state] ?? "");
+  const phase =
+    reading?.chargePhase ??
+    (relayOn === false
+      ? "off"
+      : relayOn !== true
+        ? "offline"
+        : reading.state === "drawing-power"
+          ? "charging"
+          : "standby");
+  const [label, tone] = phases[phase] ?? phases.offline;
+  const chip = byId("bluetti-status");
+  chip.textContent = label;
+  chip.dataset.tone = tone;
   byId("bluetti-relay").textContent =
     relayOn === true
       ? "Outlet on"
@@ -85,7 +97,14 @@ function renderReading(reading) {
           : "Outlet unavailable";
   byId("bluetti-protection").hidden = !reading?.protectionActive;
   byId("bluetti-watts").textContent = reading ? `${reading.watts} W` : "—";
-  toggle.textContent = relayOn ? "Turn outlet off" : "Turn outlet on";
+  toggle.textContent =
+    relayOn === true
+      ? "Turn outlet off"
+      : relayOn === false
+        ? "Turn outlet on"
+        : "Outlet unavailable";
+  toggle.dataset.action =
+    relayOn === true ? "off" : relayOn === false ? "on" : "unavailable";
   toggle.disabled = busy || typeof relayOn !== "boolean";
 }
 

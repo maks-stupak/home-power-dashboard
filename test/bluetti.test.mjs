@@ -94,14 +94,23 @@ test("Bluetti records elapsed charging and estimates completion after sustained 
   await sample(1120);
   await sample(1180);
   assert.equal((await getBluetti(store, 1180)).chargingSeconds, 60);
+  assert.equal((await getBluetti(store, 1180)).chargePhase, "charging");
+  watts = 320;
+  await sample(1200);
+  assert.equal((await getBluetti(store, 1200)).chargePhase, "charging");
+  watts = 300;
+  await sample(1220);
+  assert.equal((await getBluetti(store, 1220)).chargePhase, "finishing");
   watts = 7;
   await sample(1240);
   assert.equal(await getLastFullCharge(store), null);
   await sample(1300);
+  assert.equal((await getBluetti(store, 1300)).chargePhase, "completed");
   relayOn = false;
   watts = 0;
   await sample(1360);
   assert.equal((await getBluetti(store, 1360)).chargingSeconds, null);
+  assert.equal((await getBluetti(store, 1360)).chargePhase, "off");
   assert.equal(await getBluetti(store, 1961), null);
   assert.deepEqual(await getLastFullCharge(store), {
     at: 1240,
