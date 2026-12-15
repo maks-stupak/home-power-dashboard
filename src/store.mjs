@@ -147,6 +147,21 @@ export function createStore(db, batteryDb = db) {
       return result.results.reverse();
     },
 
+    async claimHeating(until, now) {
+      const result = await db
+        .prepare(
+          "INSERT INTO settings VALUES ('heating_lock', ?) ON CONFLICT(name) DO UPDATE SET value=excluded.value WHERE CAST(settings.value AS INTEGER)<=? RETURNING name",
+        )
+        .bind(String(until), now)
+        .all();
+      return result.results.length > 0;
+    },
+    async releaseHeating(until) {
+      await db
+        .prepare("DELETE FROM settings WHERE name='heating_lock' AND value=?")
+        .bind(String(until))
+        .run();
+    },
     async setting(name) {
       const row = await db
         .prepare("SELECT value FROM settings WHERE name = ?")

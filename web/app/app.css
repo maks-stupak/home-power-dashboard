@@ -997,3 +997,225 @@ button.status-chip:hover:enabled {
 #bluetti-toggle:enabled:hover {
   filter: brightness(1.15);
 }
+
+#heating {
+  --signal: var(--muted);
+  position: relative;
+  background: radial-gradient(
+    ellipse at top right,
+    color-mix(in srgb, var(--signal) 10%, var(--panel)),
+    var(--panel) 65%
+  );
+  font-variant-numeric: tabular-nums;
+}
+#heating[data-state="Heating"] {
+  --signal: #ffac70;
+}
+#heating[data-state="Idle"] {
+  --signal: #7cd9d4;
+}
+#heating:is([data-state="Fault"], [data-state="Offline"]) {
+  --signal: #ff937e;
+}
+#heat-title,
+#heat-state,
+.heat-battery,
+.heat-line {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+#heat-title svg {
+  color: var(--signal);
+}
+#heat-state {
+  color: var(--signal);
+  background: color-mix(in srgb, currentColor 10%, transparent);
+  padding: 0.38rem 0.72rem;
+  border-radius: 2rem;
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+#heat-state:before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  background: currentColor;
+  border-radius: 50%;
+}
+.heat-values {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: 1.35rem 0 1rem;
+  color: var(--muted);
+  font-size: 0.88rem;
+}
+.heat-values div + div {
+  border-left: 1px solid var(--border);
+  padding-left: 15%;
+}
+.heat-values strong {
+  display: block;
+  font-size: clamp(1.65rem, 9vw, 2.65rem);
+  letter-spacing: -0.045em;
+  color: #f4f6fb;
+  font-weight: 600;
+  line-height: 1.25;
+  margin-top: 0.2rem;
+}
+#heat-target {
+  color: var(--signal);
+}
+.heat-line {
+  justify-content: space-between;
+  font-size: 0.94rem;
+}
+.heat-battery,
+.heat-footer,
+.heat-slider small {
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+.heat-battery[data-low="true"] {
+  color: #ff937e;
+}
+#heat-mode[data-mode="Comfort"],
+.comfort {
+  --accent: #ffb579;
+}
+#heat-mode[data-mode="Eco"],
+.eco {
+  --accent: #74e1bd;
+}
+#heat-mode {
+  color: var(--accent, #c7d6ec);
+}
+#heat-details {
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+  margin-top: 1rem;
+}
+#heat-details summary {
+  margin: 0;
+}
+.heat-footer {
+  position: absolute;
+  right: clamp(1.05rem, 4vw, 1.65rem);
+  bottom: clamp(1.05rem, 4vw, 1.65rem);
+  max-width: calc(100% - 10rem);
+  text-align: right;
+  font-size: 0.77rem;
+}
+#heat-details[open] + .heat-footer,
+#heating[data-warning="true"] .heat-footer {
+  position: static;
+  max-width: none;
+  margin-top: 0.6rem;
+  text-align: left;
+}
+#heat-refresh {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+#heating form {
+  display: grid;
+  gap: 0.9rem;
+  margin-top: 1rem;
+  --accent: #a4caff;
+}
+#heat-manual {
+  border-top: 1px solid var(--border);
+  padding-top: 1rem;
+}
+#heating input[type="checkbox"] {
+  appearance: none;
+  min-height: 0;
+  width: 46px;
+  height: 26px;
+  padding: 3px;
+  border: 0;
+  border-radius: 2rem;
+  background: #475975;
+  margin: 0;
+}
+#heating input[type="checkbox"]:before {
+  content: "";
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: white;
+}
+#heating input:checked {
+  background: #258564;
+}
+#heating input:checked:before {
+  transform: translateX(20px);
+}
+.heat-slider output {
+  color: var(--accent);
+  font-size: 1.12rem;
+  font-weight: 650;
+}
+.heat-slider small {
+  margin-left: 0.35rem;
+}
+#heating input[type="range"] {
+  display: block;
+  appearance: none;
+  cursor: pointer;
+  width: 100%;
+  margin: 0;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(
+      to right,
+      var(--accent) var(--fill),
+      #3d5068 var(--fill)
+    )
+    no-repeat center/100% 5px;
+}
+.heat-slider input::-webkit-slider-thumb {
+  appearance: none;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 14%, transparent);
+}
+.heat-slider input::-moz-range-thumb {
+  background: var(--accent);
+  border: 0;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+}
+#heating form button {
+  font-weight: 600;
+  background: #27384e;
+}
+#heating #heat-settings button {
+  background: var(--yellow);
+  color: #192434;
+  border: 0;
+}
+#heating :disabled {
+  opacity: 0.55;
+}
+#heat-manual p {
+  font-size: 0.85rem;
+}
+@media (max-width: 365px) {
+  #heating .heat-footer {
+    position: static;
+    max-width: none;
+    text-align: left;
+    margin-top: 0.3rem;
+  }
+}

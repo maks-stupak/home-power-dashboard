@@ -239,3 +239,25 @@ Tapo telemetry can also start an early Tuya check. The early check requires a
 reachable ESP32 bridge, skips the minute of a regular Tuya poll and shares the
 existing Tuya live-refresh budget. A second early check is allowed for a pending
 outage confirmation. Once an outage is confirmed, regular polling takes over.
+
+### Heating · Beok BOT-R9HB-WIFI
+
+The authenticated dashboard shows room temperature, target, battery level, demand and the time of the last check. Open **Settings** to adjust the sliders in 0.5 °C steps. Moving a slider only previews a value. **Save settings** applies the presets and the Automatic switch. **Set manually** applies the manual target and disables automation until explicitly re-enabled.
+
+| Mode    | When active                | Default                   |
+| ------- | -------------------------- | ------------------------- |
+| Comfort | Grid available             | 22 °C                     |
+| Eco     | Running on backup          | 18 °C                     |
+| Manual  | Automatic control disabled | Current thermostat target |
+
+**Automatic control starts off.** Leave it off until the boiler has been connected and tested. Use Celsius and manual mode on the thermostat itself. Home Power never switches the relay, power or thermostat program. Comfort and Eco are app presets. A Smart Life adjustment is preserved until a grid transition or an explicit change to the active preset.
+
+- **Heating** (orange) means the thermostat requests heat (`work_state=open`). **Idle** (teal) means no demand (`close`). Neither confirms contact position, flame or boiler operation.
+- **Off** means the thermostat switch is off. **Offline** means Tuya reported the device unreachable. **Unknown** means status could not be verified. **Fault** indicates a device fault.
+- Refresh checks Tuya again. Grid changes also refresh the card. Unknown grid status holds the current target. A pending command is checked before retrying on the existing cron, with at most three attempts. Check the thermostat and save again if confirmation fails.
+
+#### Setup and implementation
+
+Link one thermostat named `Floor Heating` (category `wk`) to the Smart Life account that owns the monitored plug. The existing Tuya project needs access to device details, the owner's device list, shadow properties and commands. Discovery caches the device ID in D1 settings. The adapter reads temperatures in tenths of a degree, intersects the device limits with 5–35 °C and only writes `temp_set`. No extra service, migration, Telegram integration or firmware update is required.
+
+The dashboard and scheduler share `grid-status.mjs`. The HTTP adapter validates requests, `heating-policy.ts` handles mode transitions, `heating.ts` coordinates the D1 lock, retries and readback, and `tuya-thermostat.ts` maps device data through the shared signed client. The dashboard session and same-origin POST checks apply to `/app/api/heating`. Run `npm test` for simulated grid transitions and device failures without accessing a real thermostat.

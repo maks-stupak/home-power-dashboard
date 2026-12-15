@@ -65,6 +65,8 @@ export interface Store {
   latestKnownBefore(timestamp: number): Promise<Sample | null>;
   samplesBetween(start: number, end: number): Promise<Sample[]>;
   samplesBefore(before: number, limit: number): Promise<Sample[]>;
+  claimHeating(until: number, now: number): Promise<boolean>;
+  releaseHeating(until: number): Promise<void>;
   setting(name: string): Promise<string | undefined>;
   putSetting(name: string, value: string): Promise<unknown>;
   claimDashboardRefresh(now: number): Promise<boolean>;

@@ -1,3 +1,4 @@
+import { loadHeating } from "./heating-view.mjs";
 import { renderBluetti } from "./bluetti-view.mjs";
 import { loadBridge, resetBridge } from "./battery-bridge-view.mjs";
 import { loadSchedule, resetSchedule } from "./dtek-schedule-view.mjs";
@@ -21,6 +22,7 @@ const feedback = byId("feedback");
 const refresh = byId("refresh");
 const logout = byId("logout");
 const dtekButton = byId("refresh-dtek");
+let lastGrid;
 let dashboardRequest;
 let dtekPending = false;
 let statisticsDate;
@@ -59,6 +61,8 @@ async function requestDashboard() {
     void refreshOutageHistory();
     renderBattery(data.batteryEnabled, data.battery, data.status);
     renderBluetti(data);
+    if (dashboard.hidden || lastGrid !== data.status) void loadHeating();
+    lastGrid = data.status;
     if (data.batteryEnabled) {
       void initBatteryPush();
       void loadBridge();
@@ -194,7 +198,10 @@ async function refreshDtek() {
 
 async function refreshAll() {
   await loadPage({ forceDtek: true });
-  if (!dashboard.hidden) void loadSchedule(true);
+  if (!dashboard.hidden) {
+    void loadSchedule(true);
+    void loadHeating();
+  }
 }
 
 refresh.addEventListener("click", refreshAll);

@@ -1,3 +1,4 @@
+import { tickHeating } from "./heating.ts";
 import { monitorBluetti } from "./bluetti.mjs";
 import { checkBatteryPowerTransition } from "./battery-power-transition.mjs";
 import { bridgeHeartbeat } from "./battery-bridge-http.mjs";
@@ -43,6 +44,9 @@ const worker = {
       minuteTick ? undefined : sample(env, store, now),
       bluetti,
     ]);
+    await tickHeating(env, store, now).catch(() =>
+      console.warn("Heating sync failed"),
+    );
   },
 
   fetch(request, env, ctx) {

@@ -1,0 +1,161 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { tickHeating } from "../src/heating.ts";
+import { handleHeating } from "../src/heating-http.ts";
+
+function setup(t) {
+  const data = new Map([
+    ["heating_device", "test"],
+    [
+      "tuya_token",
+      JSON.stringify({ token: "token", expires: Date.now() + 600000 }),
+    ],
+  ]);
+  const ctx = {
+    grid: 1,
+    raw: 220,
+    writes: [],
+    fail: false,
+    ignore: false,
+    now: 1000,
+  };
+  const store = {
+    setting: async (k) => data.get(k),
+    putSetting: async (k, v) => data.set(k, v),
+    claimHeating: async () => true,
+    releaseHeating: async () => {},
+    latest: async () => ({ ts: ctx.now, state: ctx.grid }),
+  };
+  const env = { TUYA_CLIENT_ID: "test", TUYA_CLIENT_SECRET: "test" };
+  t.mock.method(globalThis, "fetch", async (url, init) => {
+    if (ctx.fail) throw Error("offline");
+    let result = { category: "wk", is_online: !ctx.offline };
+    if (url.endsWith("/shadow/properties")) {
+      result = {
+        properties: Object.entries({
+          temp_set: ctx.raw,
+          temp_current: 221,
+          lower_temp: 50,
+          upper_temp: 350,
+          temp_unit_convert: "c",
+          mode: "manual",
+          work_state: "close",
+          ...ctx.dp,
+          battery_percentage: 100,
+        }).map(([code, value]) => ({ code, value })),
+      };
+    } else if (init.method === "POST") {
+      const body = JSON.parse(init.body);
+      ctx.writes.push(body.commands);
+      if (!ctx.ignore) ctx.raw = body.commands[0].value;
+      result = true;
+    }
+    return Response.json({ success: true, result });
+  });
+  ctx.call = async (change) =>
+    handleHeating(
+      new Request(
+        "https://test/app/api/heating",
+        change ? { method: "POST", body: JSON.stringify(change) } : {},
+      ),
+      env,
+      store,
+      ctx.now,
+    );
+  ctx.tick = async (seconds) => {
+    ctx.now += seconds;
+    await tickHeating(env, store, ctx.now);
+  };
+  ctx.saved = () => JSON.parse(data.get("heating"));
+  return ctx;
+}
+const auto = { auto: true, comfort: 22, eco: 18 };
+test("disabled by default, half degrees only, manual disables automation", async (t) => {
+  const h = setup(t);
+  const initial = await (await h.call()).json();
+  assert.equal(initial.auto, false);
+  assert.equal(initial.reading.room, 22.1);
+  for (const target of [4.5, 35.5, 20.2, "20"])
+    assert.equal((await h.call({ target })).status, 400);
+  await h.call(auto);
+  await h.call({ target: 21.5 });
+  h.grid = 0;
+  await h.tick(60);
+  assert.equal(h.saved().auto, false);
+  assert.deepEqual(h.writes, [[{ code: "temp_set", value: 215 }]]);
+});
+test("no duplicates, grid unknown holds, Eco and Comfort follow transitions", async (t) => {
+  const h = setup(t);
+  await h.call(auto);
+  await h.tick(60);
+  h.grid = null;
+  await h.tick(60);
+  assert.equal(h.writes.length, 0);
+  h.grid = 0;
+  await h.tick(60);
+  await h.tick(60);
+  h.grid = 1;
+  await h.tick(60);
+  assert.deepEqual(h.writes, [
+    [{ code: "temp_set", value: 180 }],
+    [{ code: "temp_set", value: 220 }],
+  ]);
+});
+test("unconfirmed command waits for readback, late confirmation avoids resend", async (t) => {
+  const h = setup(t);
+  h.ignore = true;
+  h.grid = 0;
+  await h.call(auto);
+  assert.equal(h.saved().attempts, 1);
+  h.grid = null;
+  await h.tick(90);
+  assert.equal(h.writes.length, 1);
+  h.grid = 0;
+  h.raw = 180;
+  await h.tick(60);
+  assert.equal(h.saved().pending, undefined);
+  assert.equal(h.writes.length, 1);
+});
+test("API failures back off and stop after three tries", async (t) => {
+  const h = setup(t);
+  h.fail = true;
+  await h.call(auto);
+  await h.tick(20);
+  assert.equal(h.saved().attempts, 1);
+  await h.tick(60);
+  await h.tick(120);
+  await h.tick(300);
+  assert.equal(h.saved().attempts, 3);
+  assert.equal(h.writes.length, 0);
+});
+
+test("Tuya demand is distinct from switch, fault and connectivity", async (t) => {
+  const h = setup(t);
+  for (const [dp, state] of [
+    [{ work_state: "open" }, "Heating"],
+    [{}, "Idle"],
+    [{ switch: false }, "Off"],
+    [{ work_state: "other" }, "Unknown"],
+    [{ fault: 1 }, "Fault"],
+  ]) {
+    h.dp = dp;
+    assert.equal((await (await h.call()).json()).reading.state, state);
+  }
+  await h.call({ target: 19 });
+  assert.deepEqual(h.writes, []);
+  h.offline = true;
+  assert.equal((await (await h.call()).json()).offline, true);
+});
+test("reading during a transition never dispatches, external changes last until the next edge", async (t) => {
+  const h = setup(t);
+  await h.call(auto);
+  h.raw = 235;
+  await h.tick(60);
+  assert.equal(
+    (await (await h.call()).json()).sync,
+    "Override until grid changes",
+  );
+  h.grid = 0;
+  assert.equal((await (await h.call()).json()).pending, true);
+  assert.deepEqual(h.writes, []);
+});

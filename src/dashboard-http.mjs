@@ -1,3 +1,4 @@
+import { handleHeating } from "./heating-http.ts";
 import { handleBluetti } from "./bluetti.mjs";
 import { refreshLivePower } from "./live-power.mjs";
 import { handleBridgeControl } from "./battery-bridge-http.mjs";
@@ -59,6 +60,8 @@ export async function handleDashboard(request, env, store) {
   if (!(await hasSession(request, key))) {
     return new Response(null, { status: 401, headers: privateHeaders });
   }
+  if (url.pathname === "/app/api/heating")
+    return handleHeating(request, env, store, now);
   if (url.pathname === "/app/api/bluetti")
     return handleBluetti(request, env, store);
   if (url.pathname === "/app/api/power/refresh" && request.method === "POST")

@@ -1,8 +1,9 @@
+import { gridStatus } from "./grid-status.mjs";
 import { getBluetti, getLastFullCharge } from "./bluetti.mjs";
-import { bridgeIsReachable } from "./power-verification.mjs";
+
 import { batteryForecast } from "./battery-forecast.mjs";
 import { latestLivePower } from "./live-power.mjs";
-import { MAX_GAP } from "./domain.mjs";
+
 import {
   currentOutageSince,
   recentOutages,
@@ -41,22 +42,18 @@ export async function getDashboard(
     bridgeEnabled ? store.bridgeLastSeen() : null,
     bluettiEnabled ? getBluetti(store, now) : null,
   ]);
-  const liveIsNewer =
-    live && now - live.ts <= 180 && live.ts > (latest?.ts ?? 0);
-  const observation = liveIsNewer ? live : latest;
-  const onlineRecently =
-    observation?.state === 1 && bridgeIsReachable(observation.ts, now);
-  const homeUnreachable =
-    bridgeEnabled && !onlineRecently && !bridgeIsReachable(heartbeat, now);
-  const current =
-    !homeUnreachable && observation && now - observation.ts <= MAX_GAP
-      ? observation.state
-      : null;
+  const { current, liveIsNewer, homeUnreachable, observation } = gridStatus(
+    latest,
+    live,
+    heartbeat,
+    bridgeEnabled,
+    now,
+  );
   const offlineSince =
     current === 0 && latest?.state === 0
       ? await currentOutageSince(store, latest.ts)
       : current === 0 && liveIsNewer
-        ? live.ts
+        ? (live?.ts ?? null)
         : null;
   return {
     ...outages,

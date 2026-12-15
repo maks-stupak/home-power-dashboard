@@ -1,0 +1,126 @@
+const el = (name) => document.getElementById("heat-" + name);
+const settings = el("settings"),
+  manual = el("manual"),
+  card = document.getElementById("heating");
+const controls = card.querySelectorAll("input,button");
+const dirty = new Set();
+let followUp,
+  checks = 0;
+let busy = false,
+  refreshPending = false;
+function showSlider(input) {
+  const fraction =
+    (input.valueAsNumber - Number(input.min)) /
+    (Number(input.max) - Number(input.min) || 1);
+  input.style.setProperty("--fill", fraction * 100 + "%");
+  input.closest("label").querySelector("output").value = input.value + " °C";
+  input.setAttribute("aria-valuetext", input.value + " degrees Celsius");
+}
+card.addEventListener("input", (event) => {
+  const input = event.target;
+  dirty.add(input.form);
+  if (input.type === "range") showSlider(input);
+});
+function render(data) {
+  const r = data.reading;
+  const state = r?.state ?? (data.offline ? "Offline" : "Unknown");
+  card.dataset.state = state;
+  el("state").textContent = state;
+  el("room").textContent = r ? r.room.toFixed(1) + "°C" : "—";
+  el("target").textContent = r ? r.target + "°C" : "—";
+  el("battery").textContent = r?.battery != null ? r.battery + "%" : "—";
+  el("cell").setAttribute("width", String((r?.battery ?? 0) * 0.15));
+  el("battery").parentElement.dataset.low = String(
+    r?.battery != null && r.battery <= 20,
+  );
+  el("mode").textContent = data.mode;
+  el("mode").dataset.mode = data.mode;
+  card.dataset.warning = String(data.sync !== "Synced");
+  el("sync").textContent =
+    data.sync +
+    " · " +
+    new Date().toLocaleTimeString([], {
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
+  for (const input of controls) {
+    if (input.type === "range") {
+      input.min = r?.min ?? 5;
+      input.max = r?.max ?? 35;
+      if (!dirty.has(input.form))
+        input.value =
+          input.name === "target" ? (r?.target ?? 22) : data[input.name];
+      showSlider(input);
+    }
+    input.disabled = manual.contains(input) && !r?.manual;
+  }
+  if (!dirty.has(settings)) settings.elements.auto.checked = data.auto;
+  if (!r?.manual && !data.auto) {
+    settings.elements.auto.checked = false;
+    settings.elements.auto.disabled = true;
+  }
+  if (!r) manual.querySelector("output").value = "—";
+}
+export async function loadHeating(change) {
+  if (busy) {
+    refreshPending = true;
+    return;
+  }
+  if (change) checks = 0;
+  window.clearTimeout(followUp);
+  busy = true;
+  controls.forEach((c) => (c.disabled = true));
+  el("sync").textContent = change ? "Applying…" : "Checking…";
+  try {
+    const response = await fetch(
+      "/app/api/heating",
+      change
+        ? {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(change),
+          }
+        : { cache: "no-store" },
+    );
+    if (!response.ok) throw Error();
+    const data = await response.json();
+    if (change) {
+      dirty.delete(change.target != null ? manual : settings);
+      if (change.target != null) settings.elements.auto.checked = false;
+    }
+    render(data);
+    if (data.pending && checks < 3) {
+      checks++;
+      followUp = window.setTimeout(() => {
+        if (!document.hidden && !card.closest("[hidden]")) void loadHeating();
+      }, 65000);
+    } else checks = 0;
+  } catch {
+    card.dataset.state = "Unknown";
+    card.dataset.warning = "true";
+    el("state").textContent = "Unknown";
+    el("sync").textContent = "Update failed · refresh to check";
+  } finally {
+    busy = false;
+    el("refresh").disabled = false;
+    if (refreshPending) {
+      refreshPending = false;
+      void loadHeating();
+    }
+  }
+}
+el("refresh").onclick = () => loadHeating();
+manual.onsubmit = (event) => {
+  event.preventDefault();
+  void loadHeating({ target: manual.elements.target.valueAsNumber });
+};
+settings.onsubmit = (event) => {
+  event.preventDefault();
+  const f = settings.elements;
+  void loadHeating({
+    auto: f.auto.checked,
+    comfort: f.comfort.valueAsNumber,
+    eco: f.eco.valueAsNumber,
+  });
+};
