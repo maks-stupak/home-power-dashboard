@@ -26,6 +26,7 @@ const calendarDate = (date) => new Date(`${date}T00:00:00Z`);
 let statistics;
 let selectedDate;
 let period = 7;
+const MAX_AVERAGE_GAP_SECONDS = 10 * 60;
 
 function duration(seconds) {
   const minutes = Math.floor(seconds / 60);
@@ -46,17 +47,17 @@ function renderAverages() {
   if (!statistics) return;
   const dates = completedDates(statistics.today, period);
   const daysByDate = new Map(statistics.days.map((day) => [day.date, day]));
-  const days = dates
+  const measured = dates
     .map((date) => daysByDate.get(date.toISOString().slice(0, 10)))
-    .filter(
-      (day) =>
-        day &&
-        day.onlineSeconds +
-          day.offlineSeconds +
-          (day.singlePollGapSeconds ?? 0) ===
-          day.end - day.start,
-    );
-  const measured = new Map(days.map((day) => [day.date, day]));
+    .filter(Boolean);
+  const missingSeconds = (day) =>
+    Math.max(0, day.end - day.start - day.onlineSeconds - day.offlineSeconds);
+  const days = measured.filter(
+    (day) =>
+      missingSeconds(day) <=
+      Math.max(MAX_AVERAGE_GAP_SECONDS, day.singlePollGapSeconds ?? 0),
+  );
+  const included = new Set(days.map(({ date }) => date));
   const average = (key) =>
     days.length
       ? duration(days.reduce((sum, day) => sum + day[key], 0) / days.length)
@@ -70,8 +71,8 @@ function renderAverages() {
     dates.length > days.length
       ? "Dashed bars mark days excluded from the average."
       : "",
-    days.some(({ singlePollGapSeconds }) => singlePollGapSeconds > 0)
-      ? "A missed reading during a power change is left blank."
+    measured.some((day) => missingSeconds(day) > 0)
+      ? "Time without a confirmed status is left blank."
       : "",
   ]
     .filter(Boolean)
@@ -96,19 +97,17 @@ function renderAverages() {
   chart.replaceChildren(
     ...dates.map((date) => {
       const key = date.toISOString().slice(0, 10);
-      const day = measured.get(key);
+      const day = daysByDate.get(key);
       const column = document.createElement("div");
       column.className = "daily-column";
       column.setAttribute("role", "img");
       const summary = day
-        ? `${dateLabel.format(date)}: ${duration(day.onlineSeconds)} with power, ${duration(day.offlineSeconds)} without power`
+        ? `${dateLabel.format(date)}: ${duration(day.onlineSeconds)} with power, ${duration(day.offlineSeconds)} without power${missingSeconds(day) ? `, ${duration(missingSeconds(day))} unconfirmed` : ""}`
         : `${dateLabel.format(date)}: ${daysByDate.has(key) ? "Incomplete measurements" : "No measurements"}`;
       column.setAttribute("aria-label", summary);
       column.title = summary;
-      if (!day) {
-        column.classList.add("daily-column-unmeasured");
-        return column;
-      }
+      if (!included.has(key)) column.classList.add("daily-column-unmeasured");
+      if (!day) return column;
       for (const [category, seconds] of [
         ["off", day.offlineSeconds],
         ["on", day.onlineSeconds],
