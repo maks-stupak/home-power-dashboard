@@ -105,11 +105,12 @@ export async function syncHeating(
       if (reading.state === "Fault") return "Thermostat fault";
       if (!reading.manual) return "Check device mode";
       if (s.auto && reading.target !== (grid === 1 ? s.comfort : s.eco))
-        return "Override until grid changes";
+        return "Target differs · save to apply preset";
       return "Synced";
     };
     return {
       offline,
+      grid,
       pending:
         (!s.auto || grid !== null) &&
         ((s.pending !== undefined && s.attempts < 3) ||

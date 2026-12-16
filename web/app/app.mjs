@@ -217,7 +217,10 @@ logout.addEventListener("click", async () => {
 });
 
 async function resumeDashboard() {
+  const previousGrid = lastGrid;
   const data = await loadDashboard();
+  if (data && !dashboard.hidden && previousGrid === data.status)
+    void loadHeating();
   await Promise.all([refreshPower(), refreshDtekOnOpen(data)]);
 }
 document.addEventListener("visibilitychange", () => {

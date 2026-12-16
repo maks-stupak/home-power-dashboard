@@ -153,9 +153,35 @@ test("reading during a transition never dispatches, external changes last until 
   await h.tick(60);
   assert.equal(
     (await (await h.call()).json()).sync,
-    "Override until grid changes",
+    "Target differs · save to apply preset",
   );
   h.grid = 0;
   assert.equal((await (await h.call()).json()).pending, true);
   assert.deepEqual(h.writes, []);
+});
+
+test("saving auto on mains restores Comfort after drift, never writes Eco or repeats the setpoint", async (t) => {
+  const h = setup(t);
+  const settings = { auto: true, comfort: 22, eco: 17 };
+  await h.call(settings);
+  h.raw = 170;
+  await h.tick(60);
+  assert.equal(h.writes.length, 0);
+  const result = await (await h.call(settings)).json();
+  assert.equal(result.grid, 1);
+  assert.equal(result.mode, "Comfort");
+  assert.equal(result.reading.target, 22);
+  await h.call(settings);
+  await h.call({ ...settings, eco: 16 });
+  assert.deepEqual(h.writes, [[{ code: "temp_set", value: 220 }]]);
+});
+test("saving on unknown power waits for confirmation and selects Eco on backup", async (t) => {
+  const h = setup(t);
+  h.grid = null;
+  const result = await (await h.call(auto)).json();
+  assert.equal(result.grid, null);
+  assert.equal(h.writes.length, 0);
+  h.grid = 0;
+  await h.tick(60);
+  assert.deepEqual(h.writes, [[{ code: "temp_set", value: 180 }]]);
 });

@@ -36,13 +36,9 @@ export function applyChange(s: Settings, change: Change) {
     queue(s, change.target);
     return;
   }
-  if (
-    s.attempts >= 3 ||
-    change.auto !== s.auto ||
-    (change.auto &&
-      ((s.grid === 1 && s.comfort !== change.comfort) ||
-        (s.grid === 0 && s.eco !== change.eco)))
-  ) {
+  // Explicitly saving automatic settings re-applies the active preset.
+  // A fresh device read still suppresses duplicate writes.
+  if (change.auto || s.auto || s.attempts >= 3) {
     s.grid = null;
     queue(s);
   }

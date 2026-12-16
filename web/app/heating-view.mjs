@@ -4,6 +4,28 @@ const settings = el("settings"),
   card = document.getElementById("heating");
 const controls = card.querySelectorAll("input,button");
 const dirty = new Set();
+let grid = null;
+function preview() {
+  const f = settings.elements;
+  const online = grid === 1;
+  const auto = f.auto.checked;
+  const name = online ? "Comfort" : "Eco";
+  const value = online ? f.comfort.value : f.eco.value;
+  const equal = f.comfort.value === f.eco.value;
+  el("plan").textContent = !auto
+    ? "Automatic control off · presets only"
+    : grid === null
+      ? "Grid unknown · current target will hold"
+      : (online ? "Grid power" : "Battery power") +
+        " · " +
+        name +
+        " " +
+        value +
+        " °C" +
+        (equal ? " · Both presets are equal" : "");
+  settings.querySelector("button").textContent =
+    auto && grid !== null ? "Save & apply " + name : "Save settings";
+}
 let followUp,
   checks = 0;
 let busy = false,
@@ -20,8 +42,10 @@ card.addEventListener("input", (event) => {
   const input = event.target;
   dirty.add(input.form);
   if (input.type === "range") showSlider(input);
+  if (input.form === settings) preview();
 });
 function render(data) {
+  grid = data.grid ?? null;
   const r = data.reading;
   const state = r?.state ?? (data.offline ? "Offline" : "Unknown");
   card.dataset.state = state;
@@ -33,7 +57,8 @@ function render(data) {
   el("battery").parentElement.dataset.low = String(
     r?.battery != null && r.battery <= 20,
   );
-  el("mode").textContent = data.mode;
+  el("mode").textContent =
+    data.mode + (grid === null ? "" : grid === 1 ? " · Grid" : " · Battery");
   el("mode").dataset.mode = data.mode;
   card.dataset.warning = String(data.sync !== "Synced");
   el("sync").textContent =
@@ -60,6 +85,7 @@ function render(data) {
     settings.elements.auto.checked = false;
     settings.elements.auto.disabled = true;
   }
+  preview();
   if (!r) manual.querySelector("output").value = "—";
 }
 export async function loadHeating(change) {
@@ -83,6 +109,12 @@ export async function loadHeating(change) {
           }
         : { cache: "no-store" },
     );
+    if (response.status === 409 && !change && checks < 3) {
+      checks++;
+      followUp = window.setTimeout(() => void loadHeating(), 4000);
+      el("sync").textContent = "Syncing…";
+      return;
+    }
     if (!response.ok) throw Error();
     const data = await response.json();
     if (change) {
@@ -90,7 +122,16 @@ export async function loadHeating(change) {
       if (change.target != null) settings.elements.auto.checked = false;
     }
     render(data);
-    if (data.pending && checks < 3) {
+    if (
+      change &&
+      !data.pending &&
+      data.reading &&
+      (data.auto || change.target != null)
+    ) {
+      followUp = window.setTimeout(() => {
+        if (!document.hidden && !card.closest("[hidden]")) void loadHeating();
+      }, 6000);
+    } else if (data.pending && checks < 3) {
       checks++;
       followUp = window.setTimeout(() => {
         if (!document.hidden && !card.closest("[hidden]")) void loadHeating();
