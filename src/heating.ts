@@ -33,7 +33,8 @@ export async function syncHeating(
   action: Change | "read" | "tick",
 ) {
   const until = Date.now() + 120000;
-  if (!(await store.claimHeating(until, Date.now()))) return;
+  if (action !== "read" && !(await store.claimHeating(until, Date.now())))
+    return;
   try {
     const s: Settings = {
       ...defaults,
@@ -129,7 +130,7 @@ export async function syncHeating(
       sync: sync(),
     };
   } finally {
-    await store.releaseHeating(until);
+    if (action !== "read") await store.releaseHeating(until);
   }
 }
 export async function tickHeating(env: Env, store: Store, now: number) {

@@ -95,6 +95,7 @@ export async function loadHeating(change) {
   }
   if (change) checks = 0;
   window.clearTimeout(followUp);
+  const enabled = Array.from(controls).filter((c) => !c.disabled);
   busy = true;
   controls.forEach((c) => (c.disabled = true));
   el("sync").textContent = change ? "Applying…" : "Checking…";
@@ -109,6 +110,12 @@ export async function loadHeating(change) {
           }
         : { cache: "no-store" },
     );
+    if (response.status === 409 && change) {
+      card.dataset.warning = "true";
+      el("sync").textContent = "Busy · not saved. Try again.";
+      enabled.forEach((c) => (c.disabled = false));
+      return;
+    }
     if (response.status === 409 && !change && checks < 3) {
       checks++;
       followUp = window.setTimeout(() => void loadHeating(), 4000);

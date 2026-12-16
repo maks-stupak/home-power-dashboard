@@ -22,8 +22,10 @@ function setup(t) {
   const store = {
     setting: async (k) => data.get(k),
     putSetting: async (k, v) => data.set(k, v),
-    claimHeating: async () => true,
-    releaseHeating: async () => {},
+    claimHeating: async () => !ctx.locked,
+    releaseHeating: async () => {
+      ctx.released = true;
+    },
     latest: async () => ({ ts: ctx.now, state: ctx.grid }),
   };
   const env = { TUYA_CLIENT_ID: "test", TUYA_CLIENT_SECRET: "test" };
@@ -184,4 +186,14 @@ test("saving on unknown power waits for confirmation and selects Eco on backup",
   h.grid = 0;
   await h.tick(60);
   assert.deepEqual(h.writes, [[{ code: "temp_set", value: 180 }]]);
+});
+
+test("a command lock never blocks a read and reads cannot release another writer's lock", async (t) => {
+  const h = setup(t);
+  h.locked = true;
+  assert.equal((await h.call()).status, 200);
+  assert.equal(h.released, undefined);
+  assert.equal((await h.call(auto)).status, 409);
+  assert.equal(h.released, undefined);
+  assert.equal(h.writes.length, 0);
 });
