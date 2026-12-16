@@ -1222,8 +1222,8 @@ button.status-chip:hover:enabled {
 
 #heating .heat-lock {
   margin-top: 1rem;
-  padding-bottom: 1rem;
-  border-bottom: 1px solid var(--border);
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
 }
 #heat-lock-status {
   font-size: 0.85rem;
