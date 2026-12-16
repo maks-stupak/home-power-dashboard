@@ -1,3 +1,4 @@
+import { onPowerObservation } from "./heating.ts";
 import { resolveGridPower } from "./power-verification.mjs";
 import {
   dailySummaryEnd,
@@ -55,6 +56,8 @@ export async function sample(env, store, now) {
   const chatId = groupChatId ?? env.TELEGRAM_CHAT_ID;
   await store.recordSample(now, state, notice, chatId);
 
+  if (state !== null && previous?.state !== state)
+    await onPowerObservation(env, store, now);
   const summaryEnd = dailySummaryEnd(now);
   if (summaryEnd !== null) {
     const date = localDate.format(summaryEnd * 1000);

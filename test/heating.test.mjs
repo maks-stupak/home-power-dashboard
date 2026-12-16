@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { tickHeating } from "../src/heating.ts";
+import { tickHeating, onPowerObservation } from "../src/heating.ts";
 import { handleHeating } from "../src/heating-http.ts";
 
 function setup(t) {
@@ -73,6 +73,7 @@ function setup(t) {
     ctx.now += seconds;
     await tickHeating(env, store, ctx.now);
   };
+  ctx.observe = () => onPowerObservation(env, store, ctx.now);
   ctx.saved = () => JSON.parse(data.get("heating"));
   return ctx;
 }
@@ -230,4 +231,44 @@ test("child lock rejects mixed commands and missing capability or unconfirmed ch
   h.ignore = true;
   assert.equal((await h.call({ childLock: true })).status, 503);
   assert.equal(h.writes.length, 1);
+});
+
+test("an outage shows a pending Eco target until device confirmation, without waiting for cron", async (t) => {
+  const h = setup(t);
+  h.raw = 205;
+  h.dp = { work_state: "open", temp_current: 195, child_lock: true };
+  await h.call({ ...auto, comfort: 20.5 });
+  h.grid = 0;
+  const before = await (await h.call()).json();
+  assert.equal(before.mode, "Switching to Eco");
+  assert.equal(before.desired, 18);
+  assert.equal(before.reading.target, 20.5);
+  assert.equal(before.reading.state, "Heating");
+  await h.observe();
+  await h.tick(60);
+  await h.observe();
+  const after = await (await h.call()).json();
+  assert.equal(after.mode, "Eco");
+  assert.equal(after.pending, false);
+  assert.equal(after.reading.target, 18);
+  assert.deepEqual(h.writes, [[{ code: "temp_set", value: 180 }]]);
+  h.grid = 1;
+  await h.observe();
+  assert.equal(h.raw, 205);
+  assert.equal(h.writes.length, 2);
+});
+test("manual override, unknown power and command lock never appear as a confirmed Eco switch", async (t) => {
+  const h = setup(t);
+  await h.call(auto);
+  h.grid = null;
+  await h.observe();
+  h.grid = 0;
+  h.locked = true;
+  await h.observe();
+  assert.equal((await (await h.call()).json()).mode, "Switching to Eco");
+  h.locked = false;
+  await h.call({ ...auto, auto: false });
+  await h.observe();
+  assert.equal((await (await h.call()).json()).mode, "Manual");
+  assert.equal(h.writes.length, 0);
 });

@@ -256,7 +256,7 @@ The authenticated dashboard shows room temperature, target, battery level, deman
 
 - **Heating** (orange) means the thermostat requests heat (`work_state=open`). **Idle** (teal) means no demand (`close`). Neither confirms contact position, flame or boiler operation.
 - **Off** means the thermostat switch is off. **Offline** means Tuya reported the device unreachable. **Unknown** means status could not be verified. **Fault** indicates a device fault.
-- Refresh checks Tuya again. Grid changes also refresh the card. Unknown grid status holds the current target. A pending command is checked before retrying on the existing cron, with at most three attempts. Check the thermostat and save again if confirmation fails.
+- Refresh checks Tuya again. Confirmed power changes trigger heating immediately, with the existing cron as fallback. The card shows the requested preset separately from the reported target during the transition and checks again after 4 and 8 seconds before backing off. A preset is shown as active only after the reported target matches. Unknown grid status holds the current target. A pending command is checked before retrying on the existing cron, with at most three attempts. Check the thermostat and save again if confirmation fails.
 
 #### Setup and implementation
 

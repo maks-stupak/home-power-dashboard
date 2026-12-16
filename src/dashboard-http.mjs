@@ -1,3 +1,4 @@
+import { onPowerObservation } from "./heating.ts";
 import { handleHeating } from "./heating-http.ts";
 import { handleBluetti } from "./bluetti.mjs";
 import { refreshLivePower } from "./live-power.mjs";
@@ -64,8 +65,11 @@ export async function handleDashboard(request, env, store) {
     return handleHeating(request, env, store, now);
   if (url.pathname === "/app/api/bluetti")
     return handleBluetti(request, env, store);
-  if (url.pathname === "/app/api/power/refresh" && request.method === "POST")
-    return refreshLivePower(env, store, now);
+  if (url.pathname === "/app/api/power/refresh" && request.method === "POST") {
+    const response = await refreshLivePower(env, store, now);
+    if (response.ok) await onPowerObservation(env, store, now);
+    return response;
+  }
   if (url.pathname === "/app/api/battery-bridge") {
     if (!env.BATTERY_DB && !env.BMS_INGEST_TOKEN)
       return new Response(null, { status: 404, headers: privateHeaders });

@@ -76,6 +76,12 @@ export async function syncHeating(
             s.attempts = 3;
             await save();
           } else {
+            // Power may have changed during the Tuya reads. Never send a stale profile.
+            const latestGrid = s.auto ? await power(env, store, now) : grid;
+            if (latestGrid !== grid) {
+              if (action === "tick") return;
+              return syncSnapshot(s, latestGrid, reading, false);
+            }
             await device.write(target);
             await new Promise((resolve) => setTimeout(resolve, 1500));
             reading = await device.read();
@@ -95,42 +101,71 @@ export async function syncHeating(
       reading = undefined;
     }
     if (action === "tick") return;
-    const sync = () => {
-      if (s.auto && grid === null) return "Grid unknown · holding";
-      if (s.auto && grid !== s.grid) return "Waiting for automatic update";
-      if (s.pending !== undefined)
-        return s.attempts >= 3
-          ? "Not confirmed · check thermostat"
-          : "Awaiting confirmation · retry scheduled";
-      if (!reading) return "Thermostat unavailable";
-      if (reading.state === "Fault") return "Thermostat fault";
-      if (!reading.manual) return "Check device mode";
-      if (s.auto && reading.target !== (grid === 1 ? s.comfort : s.eco))
-        return "Target differs · save to apply preset";
-      return "Synced";
-    };
-    return {
-      offline,
-      grid,
-      pending:
-        (!s.auto || grid !== null) &&
-        ((s.pending !== undefined && s.attempts < 3) ||
-          (s.auto && s.grid !== grid)),
-      auto: s.auto,
-      comfort: s.comfort,
-      eco: s.eco,
-      reading,
-      mode: !s.auto
-        ? "Manual"
-        : grid === null
-          ? "Auto · waiting"
-          : grid === 1
-            ? "Comfort"
-            : "Eco",
-      sync: sync(),
-    };
+    return syncSnapshot(s, grid, reading, offline);
   } finally {
     if (action !== "read") await store.releaseHeating(until);
+  }
+}
+function syncSnapshot(
+  s: Settings,
+  grid: 0 | 1 | null,
+  reading: Reading | undefined,
+  offline: boolean,
+) {
+  const desired =
+    s.auto && grid !== null ? (grid === 1 ? s.comfort : s.eco) : undefined;
+  const profile = grid === 1 ? "Comfort" : "Eco";
+  const matches = desired !== undefined && reading?.target === desired;
+  const switching = s.auto && grid !== null && grid !== s.grid;
+  const pending =
+    (!s.auto || grid !== null) &&
+    (switching || (s.pending !== undefined && s.attempts < 3));
+  const sync = () => {
+    if (s.auto && grid === null) return "Grid unknown · holding";
+    if (switching) return "Checking automatic update";
+    if (s.pending !== undefined)
+      return s.attempts >= 3
+        ? "Not confirmed · check thermostat"
+        : "Awaiting confirmation · retry scheduled";
+    if (!reading) return "Thermostat unavailable";
+    if (reading.state === "Fault") return "Thermostat fault";
+    if (!reading.manual) return "Check device mode";
+    if (s.auto && reading.target !== (grid === 1 ? s.comfort : s.eco))
+      return "Target differs · save to apply preset";
+    return "Synced";
+  };
+  return {
+    offline,
+    grid,
+    pending,
+    desired,
+    auto: s.auto,
+    comfort: s.comfort,
+    eco: s.eco,
+    reading,
+    mode: !s.auto
+      ? "Manual"
+      : grid === null
+        ? "Auto · waiting"
+        : matches
+          ? profile
+          : pending
+            ? "Switching to " + profile
+            : !reading || s.pending !== undefined
+              ? "Unconfirmed"
+              : "Override",
+    sync: sync(),
+  };
+}
+export async function onPowerObservation(env: Env, store: Store, now: number) {
+  try {
+    const s: Settings | null = JSON.parse((await store.setting(key)) ?? "null");
+    if (!s?.auto) return;
+    const grid = await power(env, store, now);
+    if (grid !== null && grid !== s.grid)
+      await syncHeating(env, store, now, "tick");
+  } catch {
+    console.warn("Heating observation failed");
   }
 }
 export async function tickHeating(env: Env, store: Store, now: number) {

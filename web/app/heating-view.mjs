@@ -69,7 +69,14 @@ function render(data) {
     r?.battery != null && r.battery <= 20,
   );
   el("mode").textContent =
-    data.mode + (grid === null ? "" : grid === 1 ? " · Grid" : " · Battery");
+    data.mode +
+    (data.pending && data.desired != null
+      ? " · " + data.desired + " °C"
+      : grid === null
+        ? ""
+        : grid === 1
+          ? " · Grid"
+          : " · Battery");
   el("mode").dataset.mode = data.mode;
   card.dataset.warning = String(data.sync !== "Synced");
   el("sync").textContent =
@@ -108,7 +115,7 @@ export async function loadHeating(change) {
   const locking = typeof change?.childLock === "boolean";
   const previousSync = el("sync").textContent;
   if (locking) el("lock-status").textContent = "Checking button lock…";
-  if (change) checks = 0;
+  if (change && !locking) checks = 0;
   if (!locking) window.clearTimeout(followUp);
   const enabled = Array.from(controls).filter((c) => !c.disabled);
   busy = true;
@@ -161,11 +168,14 @@ export async function loadHeating(change) {
       followUp = window.setTimeout(() => {
         if (!document.hidden && !card.closest("[hidden]")) void loadHeating();
       }, 6000);
-    } else if (data.pending && checks < 3) {
+    } else if (data.pending && checks < 5) {
       checks++;
-      followUp = window.setTimeout(() => {
-        if (!document.hidden && !card.closest("[hidden]")) void loadHeating();
-      }, 65000);
+      followUp = window.setTimeout(
+        () => {
+          if (!document.hidden && !card.closest("[hidden]")) void loadHeating();
+        },
+        [4000, 8000, 20000, 65000, 125000][checks - 1],
+      );
     } else checks = 0;
   } catch {
     if (locking) {
