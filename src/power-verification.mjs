@@ -20,9 +20,16 @@ export function bridgeIsReachable(heartbeat, now) {
  * @param {0 | 1} state
  * @param {number} now
  * @param {boolean} useBridge
+ * @param {boolean} [batteryConfirmsOutage]
  * @returns {Promise<import("./types.d.ts").PlugState>}
  */
-export async function verifyPowerState(store, state, now, useBridge) {
+export async function verifyPowerState(
+  store,
+  state,
+  now,
+  useBridge,
+  batteryConfirmsOutage = false,
+) {
   if (!useBridge) return state;
   const pending = Number(await store.setting(pendingKey)) || 0;
   if (state === 1) {
@@ -38,13 +45,16 @@ export async function verifyPowerState(store, state, now, useBridge) {
 
   const previous = await store.latestKnownBefore(now);
   if (
+    batteryConfirmsOutage ||
     previous?.state === 0 ||
     (pending &&
       now - pending <= MAX_GAP &&
       heartbeat !== null &&
       heartbeat > pending)
-  )
+  ) {
+    if (pending) await store.putSetting(pendingKey, "0");
     return state;
+  }
 
   if (!pending || now - pending > MAX_GAP)
     await store.putSetting(pendingKey, String(now));
@@ -74,12 +84,21 @@ export async function tapoConfirmsGrid(env) {
  * @param {import("./types.d.ts").Store} store
  * @param {0 | 1 | null} tuya
  * @param {number} now
+ * @param {boolean} [batteryConfirmsOutage]
  */
-export async function resolveGridPower(env, store, tuya, now) {
+export async function resolveGridPower(
+  env,
+  store,
+  tuya,
+  now,
+  batteryConfirmsOutage = false,
+) {
   const useBridge = Boolean(env.BMS_INGEST_TOKEN);
   if (tuya === 1 || (await tapoConfirmsGrid(env)))
     return verifyPowerState(store, 1, now, useBridge);
-  return tuya === 0 ? verifyPowerState(store, 0, now, useBridge) : null;
+  return tuya === 0
+    ? verifyPowerState(store, 0, now, useBridge, batteryConfirmsOutage)
+    : null;
 }
 
 /**

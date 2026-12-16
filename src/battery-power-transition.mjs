@@ -24,5 +24,18 @@ export async function checkBatteryPowerTransition(env, store, time) {
   )
     return;
   if ((await store.latestKnownBefore(now))?.state === expected) return;
-  if (await store.claimLivePowerRefresh(now)) await sample(env, store, now);
+  if (await store.claimLivePowerRefresh(now)) {
+    const batteryConfirmsOutage =
+      expected === 0 &&
+      changed &&
+      latest.measuredAt >= time - 50_000 &&
+      previous.measuredAt >= time - 90_000 &&
+      earlier.some(
+        (entry) =>
+          entry.measuredAt < previous.measuredAt &&
+          entry.measuredAt >= time - 120_000 &&
+          direction(entry.currentAmps) !== 0,
+      );
+    await sample(env, store, now, batteryConfirmsOutage);
+  }
 }

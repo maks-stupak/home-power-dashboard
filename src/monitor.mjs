@@ -35,8 +35,9 @@ async function statusNotice(store, state, previous, now) {
  * @param {import("./types.d.ts").Env} env
  * @param {import("./types.d.ts").Store} store
  * @param {number} now
+ * @param {boolean} [batteryConfirmsOutage]
  */
-export async function sample(env, store, now) {
+export async function sample(env, store, now, batteryConfirmsOutage = false) {
   const tuya = await readOnline(env, store).catch((error) => {
     console.warn(
       "Tuya status unavailable",
@@ -49,6 +50,7 @@ export async function sample(env, store, now) {
     store,
     tuya,
     Math.floor(Date.now() / 1000),
+    batteryConfirmsOutage,
   );
   const previous = state === null ? null : await store.latestKnownBefore(now);
   const notice = await statusNotice(store, state, previous, now);

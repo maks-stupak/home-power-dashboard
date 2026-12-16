@@ -38,6 +38,9 @@ test("an offline result needs another result and a newer ESP32 heartbeat", async
   };
   assert.equal(await verifyPowerState(store, 0, 1000, true), null);
   assert.equal(await verifyPowerState(store, 0, 1001, true), null);
+  assert.equal(await verifyPowerState(store, 0, 1001, true, true), 0);
+  assert.equal(pending, "0");
+  assert.equal(await verifyPowerState(store, 0, 1001, true), null);
   heartbeat = 1015;
   assert.equal(await verifyPowerState(store, 0, 1016, true), 0);
   assert.equal(await verifyPowerState(store, 0, 1016, false), 0);
@@ -64,12 +67,12 @@ test("Tapo can corroborate power without turning an API error into an outage", a
   };
   assert.equal(await resolveGridPower(env, store, 1, 1000), 1);
   assert.equal(requests, 0);
-  assert.equal(await resolveGridPower(env, store, 0, 1000), 1);
+  assert.equal(await resolveGridPower(env, store, 0, 1000, true), 1);
   assert.equal(await resolveGridPower(env, store, null, 1000), 1);
   online = false;
-  assert.equal(await resolveGridPower(env, store, 0, 1000), null);
+  assert.equal(await resolveGridPower(env, store, 0, 1000, true), null);
   online = null;
-  assert.equal(await resolveGridPower(env, store, null, 1000), null);
+  assert.equal(await resolveGridPower(env, store, null, 1000, true), null);
 });
 
 test("recent Tapo loss uses the bounded Tuya check only when it can confirm a transition", async () => {
