@@ -351,6 +351,19 @@
           </div>
           <details class="card-disclosure" id="heat-details">
             <summary class="card-disclosure-summary">Settings</summary>
+            <div class="heat-lock">
+              <label class="heat-line"
+                >Child lock<input
+                  id="heat-lock"
+                  type="checkbox"
+                  role="switch"
+                  aria-describedby="heat-lock-status"
+                  disabled
+              /></label>
+              <p class="muted" role="status" id="heat-lock-status">
+                Checking thermostat buttons…
+              </p>
+            </div>
             <form id="heat-settings">
               <label class="heat-line"
                 >Automatic control<input

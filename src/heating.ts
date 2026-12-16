@@ -142,3 +142,25 @@ export async function tickHeating(env: Env, store: Store, now: number) {
   )
     await syncHeating(env, store, now, "tick");
 }
+
+// Never advance a heating transition or retry a pending setpoint on a keypad action.
+export async function setChildLock(env: Env, store: Store, locked: boolean) {
+  const until = Date.now() + 120000;
+  if (!(await store.claimHeating(until, Date.now()))) return "busy";
+  try {
+    const device = await thermostat(env, store);
+    const initial = (await device.read()).childLock;
+    if (initial === null) return "unconfirmed";
+    if (initial === locked) return "confirmed";
+    await device.setChildLock(locked);
+    for (const delay of [1500, 2500]) {
+      await new Promise((resolve) => setTimeout(resolve, delay));
+      if ((await device.read()).childLock === locked) return "confirmed";
+    }
+    return "unconfirmed";
+  } catch {
+    return "unconfirmed";
+  } finally {
+    await store.releaseHeating(until);
+  }
+}

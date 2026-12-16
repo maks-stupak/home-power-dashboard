@@ -3,6 +3,16 @@ const settings = el("settings"),
   manual = el("manual"),
   card = document.getElementById("heating");
 const controls = card.querySelectorAll("input,button");
+const lock = el("lock");
+function showLock(value) {
+  lock.disabled = typeof value !== "boolean";
+  lock.checked = value === true;
+  el("lock-status").textContent = lock.disabled
+    ? "Button lock unavailable"
+    : value
+      ? "Thermostat buttons locked"
+      : "Thermostat buttons unlocked";
+}
 const dirty = new Set();
 let grid = null;
 function preview() {
@@ -40,6 +50,7 @@ function showSlider(input) {
 }
 card.addEventListener("input", (event) => {
   const input = event.target;
+  if (input === lock) return;
   dirty.add(input.form);
   if (input.type === "range") showSlider(input);
   if (input.form === settings) preview();
@@ -80,6 +91,7 @@ function render(data) {
     }
     input.disabled = manual.contains(input) && !r?.manual;
   }
+  showLock(r?.childLock);
   if (!dirty.has(settings)) settings.elements.auto.checked = data.auto;
   if (!r?.manual && !data.auto) {
     settings.elements.auto.checked = false;
@@ -93,8 +105,11 @@ export async function loadHeating(change) {
     refreshPending = true;
     return;
   }
+  const locking = typeof change?.childLock === "boolean";
+  const previousSync = el("sync").textContent;
+  if (locking) el("lock-status").textContent = "Checking button lock…";
   if (change) checks = 0;
-  window.clearTimeout(followUp);
+  if (!locking) window.clearTimeout(followUp);
   const enabled = Array.from(controls).filter((c) => !c.disabled);
   busy = true;
   controls.forEach((c) => (c.disabled = true));
@@ -111,6 +126,7 @@ export async function loadHeating(change) {
         : { cache: "no-store" },
     );
     if (response.status === 409 && change) {
+      if (locking) showLock(!change.childLock);
       card.dataset.warning = "true";
       el("sync").textContent = "Busy · not saved. Try again.";
       enabled.forEach((c) => (c.disabled = false));
@@ -124,6 +140,13 @@ export async function loadHeating(change) {
     }
     if (!response.ok) throw Error();
     const data = await response.json();
+    if (locking) {
+      if (data.childLock !== change.childLock) throw Error();
+      enabled.forEach((c) => (c.disabled = false));
+      showLock(data.childLock);
+      el("sync").textContent = previousSync;
+      return;
+    }
     if (change) {
       dirty.delete(change.target != null ? manual : settings);
       if (change.target != null) settings.elements.auto.checked = false;
@@ -145,6 +168,13 @@ export async function loadHeating(change) {
       }, 65000);
     } else checks = 0;
   } catch {
+    if (locking) {
+      enabled.forEach((c) => (c.disabled = false));
+      showLock(null);
+      el("lock-status").textContent = "Lock not confirmed · refresh to check";
+      el("sync").textContent = previousSync;
+      return;
+    }
     card.dataset.state = "Unknown";
     card.dataset.warning = "true";
     el("state").textContent = "Unknown";
@@ -158,6 +188,7 @@ export async function loadHeating(change) {
     }
   }
 }
+lock.onchange = () => void loadHeating({ childLock: lock.checked });
 el("refresh").onclick = () => loadHeating();
 manual.onsubmit = (event) => {
   event.preventDefault();

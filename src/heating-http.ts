@@ -1,6 +1,6 @@
 import type { Env, Store } from "./types.d.ts";
 import { valid } from "./tuya-thermostat.ts";
-import { syncHeating } from "./heating.ts";
+import { syncHeating, setChildLock } from "./heating.ts";
 import type { Change } from "./heating-policy.ts";
 const headers = { "cache-control": "no-store" };
 function parse(value: unknown): Change | null {
@@ -25,10 +25,22 @@ export async function handleHeating(
 ) {
   if (!["GET", "POST"].includes(request.method))
     return new Response(null, { status: 405, headers });
-  const change =
+  const body =
     request.method === "POST"
-      ? parse(await request.json().catch(() => null))
+      ? await request.json<unknown>().catch(() => null)
       : undefined;
+  if (body && typeof body === "object" && "childLock" in body) {
+    if (typeof body.childLock !== "boolean" || Object.keys(body).length !== 1)
+      return new Response(null, { status: 400, headers });
+    const result = await setChildLock(env, store, body.childLock);
+    if (result !== "confirmed")
+      return new Response(null, {
+        status: result === "busy" ? 409 : 503,
+        headers,
+      });
+    return Response.json({ childLock: body.childLock }, { headers });
+  }
+  const change = request.method === "POST" ? parse(body) : undefined;
   if (change === null) return new Response(null, { status: 400, headers });
   const result = await syncHeating(env, store, now, change ?? "read");
   return result

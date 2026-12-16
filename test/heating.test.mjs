@@ -35,6 +35,7 @@ function setup(t) {
     if (url.endsWith("/shadow/properties")) {
       result = {
         properties: Object.entries({
+          child_lock: ctx.childLock ?? false,
           temp_set: ctx.raw,
           temp_current: 221,
           lower_temp: 50,
@@ -49,7 +50,11 @@ function setup(t) {
     } else if (init.method === "POST") {
       const body = JSON.parse(init.body);
       ctx.writes.push(body.commands);
-      if (!ctx.ignore) ctx.raw = body.commands[0].value;
+      if (!ctx.ignore) {
+        if (body.commands[0].code === "child_lock")
+          ctx.childLock = body.commands[0].value;
+        else ctx.raw = body.commands[0].value;
+      }
       result = true;
     }
     return Response.json({ success: true, result });
@@ -196,4 +201,33 @@ test("a command lock never blocks a read and reads cannot release another writer
   assert.equal((await h.call(auto)).status, 409);
   assert.equal(h.released, undefined);
   assert.equal(h.writes.length, 0);
+});
+
+test("child lock confirms both directions without touching grid, presets or target", async (t) => {
+  const h = setup(t);
+  await h.call(auto);
+  const saved = h.saved();
+  h.grid = 0;
+  for (const childLock of [true, true, false]) {
+    const response = await h.call({ childLock });
+    assert.deepEqual(await response.json(), { childLock });
+  }
+  assert.deepEqual(h.writes, [
+    [{ code: "child_lock", value: true }],
+    [{ code: "child_lock", value: false }],
+  ]);
+  assert.deepEqual(h.saved(), saved);
+  assert.equal(h.raw, 220);
+});
+test("child lock rejects mixed commands and missing capability or unconfirmed changes", async (t) => {
+  const h = setup(t);
+  for (const body of [{ childLock: 1 }, { childLock: false, target: 22 }])
+    assert.equal((await h.call(body)).status, 400);
+  h.dp = { child_lock: null };
+  assert.equal((await h.call({ childLock: true })).status, 503);
+  assert.equal(h.writes.length, 0);
+  h.dp = {};
+  h.ignore = true;
+  assert.equal((await h.call({ childLock: true })).status, 503);
+  assert.equal(h.writes.length, 1);
 });

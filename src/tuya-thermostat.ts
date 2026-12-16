@@ -50,6 +50,7 @@ export async function thermostat(env: Env, store: Store) {
       return {
         min,
         max,
+        childLock: typeof dp.child_lock === "boolean" ? dp.child_lock : null,
         target: dp.temp_set / 10,
         room: dp.temp_current / 10,
         battery:
@@ -69,6 +70,13 @@ export async function thermostat(env: Env, store: Store) {
                 : "Unknown",
         manual: dp.mode === "manual" && !dp.fault,
       };
+    },
+    async setChildLock(locked: boolean) {
+      const ok = await get(
+        "/v1.0/devices/" + device + "/commands",
+        JSON.stringify({ commands: [{ code: "child_lock", value: locked }] }),
+      );
+      if (ok !== true) throw Error("Child lock rejected");
     },
     async write(target: number) {
       const ok = await get(
