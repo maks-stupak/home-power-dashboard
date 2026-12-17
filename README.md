@@ -162,6 +162,11 @@ Previously stored readings still show cell voltages.
 The **Outage history** section shows up to three dates with recorded outages on
 each page. Use **Older** and **Newer** to move between pages.
 
+## Indoor Climate
+
+Configure [the BTHome sensors and the ESP32 gateway](docs/indoor-climate.md)
+for Bedroom Korney and Living Room in the PWA and Kindle Edition.
+
 ## Planned outages
 
 Set the Worker variable `DTEK_SCHEDULE_GROUP` to the verified DTEK group for the

@@ -1,3 +1,4 @@
+import { renderClimate } from "./climate-view.mjs";
 import { loadHeating, pollHeating } from "./heating-view.mjs";
 import { renderBluetti } from "./bluetti-view.mjs";
 import { loadBridge, resetBridge } from "./battery-bridge-view.mjs";
@@ -64,6 +65,7 @@ async function requestDashboard() {
     if (!response.ok) throw new Error("Dashboard unavailable");
     const data = await response.json();
     renderDashboard(data);
+    renderClimate(data.indoorClimate);
     renderBattery(data.batteryEnabled, data.battery, data.status);
     renderBluetti(data);
     if (dashboard.hidden || lastGrid !== data.status) void loadHeating();

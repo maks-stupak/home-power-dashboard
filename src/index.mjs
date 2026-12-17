@@ -1,3 +1,4 @@
+import { receiveClimate } from "./indoor-climate.ts";
 import { tickHeating } from "./heating.ts";
 import { monitorBluetti } from "./bluetti.mjs";
 import { checkBatteryPowerTransition } from "./battery-power-transition.mjs";
@@ -73,6 +74,8 @@ const worker = {
   fetch(request, env, ctx) {
     const store = createStore(env.DB, env.BATTERY_DB);
     const { pathname } = new URL(request.url);
+    if (pathname === "/telemetry/climate")
+      return receiveClimate(request, env, store, Date.now());
     if (pathname === "/telemetry/bridge") {
       return bridgeHeartbeat(
         request,

@@ -410,7 +410,10 @@
         sel + ".humidity",
         room && typeof room.humidity === "number" ? room.humidity + "%" : "—%",
       );
-      text(sel + "p:last-child", room ? room.status : "Unavailable");
+      var status = room ? room.status : "Unavailable";
+      if (room && typeof room.battery === "number")
+        status += " · Battery " + room.battery + "%";
+      text(sel + "p:last-child", status);
     });
     text(".section-title span", "3 rooms · " + count + " connected");
   }

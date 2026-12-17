@@ -1,0 +1,35 @@
+esphome:
+  includes:
+    - climate-advertisements.h
+
+globals:
+  - id: climate_packets
+    type: ClimateAdvertisements
+    restore_value: false
+
+esp32_ble_tracker:
+  on_ble_advertise:
+    then:
+      - lambda: |-
+          const auto uuid = esp32_ble_tracker::ESPBTUUID::from_uint16(0xFCD2);
+          for (const auto &service : x.get_service_datas()) {
+            if (service.uuid == uuid)
+              id(climate_packets).observe("${climate_macs}", x.address_str(), service.data, millis());
+          }
+
+interval:
+  - interval: 60s
+    startup_delay: 7s
+    then:
+      - if:
+          condition:
+            and:
+              - wifi.connected:
+              - lambda: return id(climate_packets).has_pending(millis());
+          then:
+            - http_request.post:
+                url: !secret climate_telemetry_url
+                body: !lambda return id(climate_packets).take(millis());
+                request_headers:
+                  Authorization: !secret telemetry_authorization
+                  Content-Type: application/json

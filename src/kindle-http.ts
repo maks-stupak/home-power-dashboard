@@ -2,7 +2,7 @@ import type { Env, Store } from "./types.d.ts";
 import type { getDashboard } from "./dashboard.mjs";
 import { external } from "./kindle.ts";
 import { kyiv } from "./kindle-clock.ts";
-import { rooms } from "./kindle-rooms.ts";
+import { indoorClimate } from "./indoor-climate.ts";
 
 const privateHeaders = { "cache-control": "no-store" };
 
@@ -40,7 +40,7 @@ export async function handleKindle(url: URL, env: Env, store: Store) {
   if (url.pathname === "/app/api/kindle/time")
     return Response.json(kyiv(Date.now()), { headers: privateHeaders });
   if (url.pathname === "/app/api/kindle/rooms")
-    return Response.json(await rooms(store, Date.now()), {
+    return Response.json(await indoorClimate(env, store, Date.now()), {
       headers: privateHeaders,
     });
   if (

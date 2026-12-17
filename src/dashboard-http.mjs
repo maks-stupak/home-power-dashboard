@@ -1,3 +1,4 @@
+import { indoorClimate } from "./indoor-climate.ts";
 import { deviceAccess } from "./kindle-auth.ts";
 import { handleKindle, kindleDashboard } from "./kindle-http.ts";
 import { dayStart } from "./domain.mjs";
@@ -93,6 +94,10 @@ export async function handleDashboard(request, env, store) {
   }
   if (request.method === "GET" && url.pathname.startsWith("/app/api/kindle/"))
     return handleKindle(url, env, store);
+  if (url.pathname === "/app/api/climate" && request.method === "GET")
+    return Response.json(await indoorClimate(env, store, now * 1000), {
+      headers: privateHeaders,
+    });
   if (url.pathname === "/app/api/heating")
     return handleHeating(request, env, store, now);
   if (url.pathname === "/app/api/bluetti")
@@ -155,6 +160,7 @@ export async function handleDashboard(request, env, store) {
     return Response.json(
       {
         ...data,
+        indoorClimate: await indoorClimate(env, store, now * 1000),
         bluettiControlEnabled: env.BLUETTI_CONTROL_ENABLED === "true",
         bluettiAutoCutoff: env.BLUETTI_AUTO_CUTOFF === "true",
       },

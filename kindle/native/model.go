@@ -61,7 +61,7 @@ type snapshot struct {
 	Rooms     []climate
 }
 type climate struct {
-	Temperature, Humidity *float64
+	Temperature, Humidity, Battery *float64
 	Status                string
 }
 type weather struct{ Temp, Low, High, Code int }

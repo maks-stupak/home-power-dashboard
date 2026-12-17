@@ -1233,3 +1233,31 @@ button.status-chip:hover:enabled {
 .card-disclosure-summary.dtek-panel-summary {
   inline-size: 10rem;
 }
+
+.climate-rooms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 0.75rem;
+}
+.climate-room {
+  background: var(--surface-inset, #111b29);
+  border-radius: 1rem;
+  padding: 1rem;
+}
+.climate-room h3,
+.climate-room p {
+  margin: 0;
+}
+.climate-metrics {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.climate-metrics dt,
+.climate-room p {
+  font-size: 0.85rem;
+}
+.climate-metrics dd {
+  margin: 0.2rem 0 0;
+  font-weight: 700;
+}

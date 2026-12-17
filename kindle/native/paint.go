@@ -262,14 +262,18 @@ func (c *canvas) drawClimate(v view) {
 		c.card(x, 852, 492, 129, 17, edge, 228)
 		l(x+24, 889, 444, -24, body, 0, name)
 		r := climate{Status: "Sensor pending"}
-		if len(v.data.Rooms) == 2 {
+		if len(v.data.Rooms) > i {
 			r = v.data.Rooms[i]
 		} else if v.online {
 			r.Status = "Unavailable"
 		}
 		l(x+24, 933, 444, -38, body, 0, reading(r.Temperature, "%.1f")+"°")
 		l(x+24, 931, 444, 26, body, 2, reading(r.Humidity, "%.0f")+"%")
-		l(x+24, 964, 444, 22, body, 0, r.Status)
+		status := r.Status
+		if r.Battery != nil {
+			status += " · Battery " + reading(r.Battery, "%.0f") + "%"
+		}
+		l(x+24, 964, 444, 22, body, 0, status)
 	}
 }
 

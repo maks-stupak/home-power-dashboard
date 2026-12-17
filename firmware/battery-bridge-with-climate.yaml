@@ -1,0 +1,6 @@
+packages:
+  battery: !include battery-bridge.yaml
+  climate: !include indoor-climate.yaml
+
+substitutions:
+  climate_macs: !secret climate_macs

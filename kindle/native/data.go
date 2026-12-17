@@ -106,7 +106,7 @@ func (c *sources) refresh(prev snapshot, force bool) update {
 	})
 	run(func() {
 		var r []climate
-		if c.request("kindle/rooms", nil, &r) == 200 && len(r) == 2 {
+		if c.request("kindle/rooms", nil, &r) == 200 && len(r) >= 2 {
 			prev.Rooms = r
 		} else {
 			prev.Rooms = nil
