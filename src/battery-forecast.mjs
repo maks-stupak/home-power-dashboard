@@ -6,6 +6,10 @@ const FRESH_FOR = 2 * MINUTE;
 const HISTORY = 24 * HOUR;
 const RECENT_DISCHARGE = 2 * HOUR;
 const MAX_RECENT_WEIGHT = 0.2;
+const MODEL_TTL = 5 * MINUTE;
+const MODEL_KEY = "battery_forecast_model_v1";
+
+/** @typedef {{amps: number, capacity: number, provisional: boolean}} ForecastModel */
 
 /** @typedef {import("./types.d.ts").BatteryTrendSample} Sample */
 
@@ -72,7 +76,18 @@ function currentRun(samples, latest, direction) {
  * @param {import("./types.d.ts").BatteryReading} latest
  * @param {number} now
  */
-export async function batteryForecast(store, latest, now) {
+export function batteryForecast(store, latest, now) {
+  return forecastFromModel(latest, now, (reading, charging) =>
+    calculateModel(store, reading, charging),
+  );
+}
+
+/**
+ * @param {import("./types.d.ts").BatteryReading} latest
+ * @param {number} now
+ * @param {(reading: import("./types.d.ts").BatteryReading, charging: boolean) => Promise<ForecastModel | null>} modelFor
+ */
+async function forecastFromModel(latest, now, modelFor) {
   const { currentAmps, measuredAt, chargePercent, remainingAh } = latest;
   if (now - measuredAt > FRESH_FOR || Math.abs(currentAmps) < MIN_CURRENT)
     return null;
@@ -83,6 +98,24 @@ export async function batteryForecast(store, latest, now) {
   if (!charging && chargePercent <= targetPercent)
     return { targetPercent, seconds: 0 };
 
+  const model = await modelFor(latest, charging);
+  if (!model) return null;
+  const { capacity, amps } = model;
+  const neededAh = charging
+    ? capacity - remainingAh
+    : remainingAh - (capacity * targetPercent) / 100;
+  if (capacity <= 0 || amps < MIN_CURRENT || neededAh <= 0) return null;
+  return { targetPercent, seconds: Math.round((3600 * neededAh) / amps) };
+}
+
+/**
+ * @param {Pick<import("./types.d.ts").Store, "batteryTrendSince">} store
+ * @param {import("./types.d.ts").BatteryReading} latest
+ * @param {boolean} charging
+ * @returns {Promise<ForecastModel | null>}
+ */
+async function calculateModel(store, latest, charging) {
+  const { measuredAt, currentAmps } = latest;
   const history = await store.batteryTrendSince(
     measuredAt - HISTORY,
     measuredAt,
@@ -107,9 +140,38 @@ export async function batteryForecast(store, latest, now) {
       ? currentAmps
       : weight * recent.amps + (1 - weight) * prior.amps;
   const capacity = fullCapacity(samples, latest);
-  const neededAh = charging
-    ? capacity - remainingAh
-    : remainingAh - (capacity * targetPercent) / 100;
-  if (capacity <= 0 || amps < MIN_CURRENT || neededAh <= 0) return null;
-  return { targetPercent, seconds: Math.round((3600 * neededAh) / amps) };
+  return capacity > 0 && amps >= MIN_CURRENT
+    ? { capacity, amps, provisional: shortHistory }
+    : null;
+}
+
+/**
+ * @param {Pick<import("./types.d.ts").Store, "batteryTrendSince" | "setting" | "putSetting">} store
+ * @param {import("./types.d.ts").BatteryReading} latest
+ * @param {number} now
+ */
+export function cachedBatteryForecast(store, latest, now) {
+  return forecastFromModel(latest, now, async (reading, charging) => {
+    const raw = await store.setting(MODEL_KEY);
+    const cached =
+      /** @type {{expiresAt: number, charging: boolean, model: ForecastModel | null} | null} */ (
+        raw ? JSON.parse(raw) : null
+      );
+    if (cached?.charging === charging && now < cached.expiresAt) {
+      return cached.model;
+    }
+    const model = await calculateModel(store, reading, charging);
+    // Keep a provisional charging rate or insufficient discharge data briefly
+    // so the model can improve as soon as more measurements arrive.
+    const provisional = !model || model.provisional;
+    await store.putSetting(
+      MODEL_KEY,
+      JSON.stringify({
+        expiresAt: now + (provisional ? MINUTE : MODEL_TTL),
+        charging,
+        model,
+      }),
+    );
+    return model;
+  });
 }

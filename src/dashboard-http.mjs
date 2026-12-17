@@ -126,6 +126,22 @@ export async function handleDashboard(request, env, store) {
       headers: privateHeaders,
     });
   }
+  if (url.pathname === "/app/api/dtek" && request.method === "GET") {
+    const [snapshot, pendingUntil, failed] = await Promise.all([
+      store.setting("dtek_snapshot"),
+      store.setting("dtek_refresh_until"),
+      store.setting("dtek_refresh_failed"),
+    ]);
+    return Response.json(
+      {
+        dtek: snapshot ? JSON.parse(snapshot) : null,
+        dtekPending: Number(pendingUntil) > now,
+        dtekRefreshFailed: failed === "1",
+        windowEnd: now,
+      },
+      { headers: privateHeaders },
+    );
+  }
   if (url.pathname === "/app/api/dtek" && request.method === "POST") {
     if (!(await store.claimDashboardRefresh(now))) {
       return new Response(null, { status: 202, headers: privateHeaders });

@@ -1,7 +1,7 @@
 import { gridStatus } from "./grid-status.mjs";
 import { getBluetti, getLastFullCharge } from "./bluetti.mjs";
 
-import { batteryForecast } from "./battery-forecast.mjs";
+import { cachedBatteryForecast } from "./battery-forecast.mjs";
 import { latestLivePower } from "./live-power.mjs";
 
 import {
@@ -73,7 +73,7 @@ export async function getDashboard(
         : null,
     battery: battery && {
       ...battery,
-      forecast: await batteryForecast(store, battery, now * 1000),
+      forecast: await cachedBatteryForecast(store, battery, now * 1000),
       stale: now * 1000 - battery.measuredAt > 120_000,
     },
     history,

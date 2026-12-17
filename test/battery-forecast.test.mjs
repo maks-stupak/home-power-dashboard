@@ -1,6 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { batteryForecast } from "../src/battery-forecast.mjs";
+import {
+  batteryForecast,
+  cachedBatteryForecast,
+} from "../src/battery-forecast.mjs";
 
 const now = Date.parse("2026-12-11T11:00:00Z");
 const reading = (minutes, currentAmps, chargePercent = 60) => ({
@@ -66,4 +69,27 @@ test("a fresh charging reading gives an initial forecast while the run is short"
   const forecast = await batteryForecast(store([]), latest, now);
   assert.equal(forecast.targetPercent, 100);
   assert.ok(forecast.seconds > 90 * 60 && forecast.seconds < 93 * 60);
+});
+
+test("dashboard reuses the battery model while updating the forecast for the latest charge", async () => {
+  const settings = new Map();
+  let reads = 0;
+  const cachedStore = {
+    setting: async (key) => settings.get(key),
+    putSetting: async (key, value) => settings.set(key, value),
+    batteryTrendSince: async () => {
+      reads++;
+      return trend(10, 1, 10);
+    },
+  };
+  const a = await cachedBatteryForecast(cachedStore, reading(0, 10), now);
+  const b = await cachedBatteryForecast(
+    cachedStore,
+    reading(-1, 10, 61),
+    now + 60_000,
+  );
+  assert.equal(reads, 1);
+  assert.ok(b.seconds < a.seconds);
+  await cachedBatteryForecast(cachedStore, reading(-1, -10, 61), now + 60_000);
+  assert.equal(reads, 2);
 });

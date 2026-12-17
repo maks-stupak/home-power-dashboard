@@ -51,7 +51,7 @@ export function setDtekLoading(loading, message = "") {
   }
 }
 
-function renderDtek(snapshot, pending, refreshFailed, now) {
+export function renderDtek(snapshot, pending, refreshFailed, now) {
   const notice = [];
   const fields = byId("dtek-details");
   fields.replaceChildren();

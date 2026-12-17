@@ -11,6 +11,7 @@ import { renderBattery } from "./battery-view.mjs";
 import {
   dtekIsStale,
   renderDashboard,
+  renderDtek,
   setDtekLoading,
 } from "./dashboard-view.mjs";
 import { renderDailyStatistics } from "./daily-statistics-view.mjs";
@@ -162,6 +163,7 @@ loginForm.addEventListener("submit", (event) => {
 
 let startingDtek = false;
 let lastAutoDtekAttempt = 0;
+let pollingDtek = false;
 
 function refreshDtekOnOpen(data, force = false) {
   if (!data || dashboard.hidden) return;
@@ -176,6 +178,23 @@ function refreshDtekOnOpen(data, force = false) {
   lastAutoDtekAttempt = now;
   return refreshDtek();
 }
+async function pollDtek() {
+  if (pollingDtek || dashboard.hidden) return;
+  pollingDtek = true;
+  try {
+    const response = await fetch("/app/api/dtek", { cache: "no-store" });
+    if (response.status === 401) return showLogin();
+    if (!response.ok || dashboard.hidden) return;
+    const data = await response.json();
+    dtekPending = data.dtekPending;
+    renderDtek(data.dtek, dtekPending, data.dtekRefreshFailed, data.windowEnd);
+  } catch {
+    // The next poll retries while the lookup is pending.
+  } finally {
+    pollingDtek = false;
+  }
+}
+
 async function refreshDtek() {
   if (startingDtek || dtekPending) return;
   startingDtek = true;
@@ -188,7 +207,7 @@ async function refreshDtek() {
     if (dashboard.hidden) return;
     dtekPending = true;
     setDtekLoading(true);
-    await loadDashboard();
+    await pollDtek();
   } catch {
     setDtekLoading(false, "Could not start the DTEK lookup.");
   } finally {
@@ -234,7 +253,7 @@ setInterval(() => {
 }, 60_000);
 
 setInterval(() => {
-  if (!document.hidden && dtekPending) loadDashboard();
+  if (!document.hidden && dtekPending) void pollDtek();
 }, 3500);
 
 const install = byId("install");
