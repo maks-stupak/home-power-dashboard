@@ -45,7 +45,6 @@ const worker = {
               if (
                 !minuteTick ||
                 env.TAPO_GRID_SOURCE_ENABLED !== "true" ||
-                Math.floor(now / 60) % 3 === 0 ||
                 (await store.latestKnownBefore(now))?.state !== 0 ||
                 !(await tapoConfirmsGrid(env))
               )
