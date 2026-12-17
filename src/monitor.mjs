@@ -54,12 +54,9 @@ export async function sample(env, store, now, batteryConfirmsOutage = false) {
   );
   const previous = state === null ? null : await store.latestKnownBefore(now);
   const notice = await statusNotice(store, state, previous, now);
-  const groupChatId = await store.setting("telegram_group_chat_id");
-  const chatId = groupChatId ?? env.TELEGRAM_CHAT_ID;
+  const { chatId, includeLegacy } = await powerNotificationTarget(env, store);
   await store.recordSample(now, state, notice, chatId);
-
-  if (state !== null && previous?.state !== state)
-    await onPowerObservation(env, store, now);
+  const changed = state !== null && previous?.state !== state;
   const summaryEnd = dailySummaryEnd(now);
   if (summaryEnd !== null) {
     const date = localDate.format(summaryEnd * 1000);
@@ -72,10 +69,22 @@ export async function sample(env, store, now, batteryConfirmsOutage = false) {
       );
     }
   }
-  for (const row of await store.pendingMessages(
-    chatId,
-    groupChatId === undefined,
-  )) {
+  await deliverPowerMessages(env, store, chatId, includeLegacy);
+  if (changed) await onPowerObservation(env, store, now);
+}
+
+/** @param {import("./types.d.ts").Env} env @param {import("./types.d.ts").Store} store */
+async function powerNotificationTarget(env, store) {
+  const groupChatId = await store.setting("telegram_group_chat_id");
+  return {
+    chatId: groupChatId ?? env.TELEGRAM_CHAT_ID,
+    includeLegacy: groupChatId === undefined,
+  };
+}
+
+/** @param {import("./types.d.ts").Env} env @param {import("./types.d.ts").Store} store @param {string} chatId @param {boolean} includeLegacy */
+async function deliverPowerMessages(env, store, chatId, includeLegacy) {
+  for (const row of await store.pendingMessages(chatId, includeLegacy)) {
     try {
       await send(env, chatId, row.message);
     } catch {
@@ -84,4 +93,20 @@ export async function sample(env, store, now, batteryConfirmsOutage = false) {
     }
     await store.markDelivered(row.id);
   }
+}
+
+/** @param {import("./types.d.ts").Env} env @param {import("./types.d.ts").Store} store @param {number} now @param {boolean} [syncHeating] */
+export async function publishPowerRestored(
+  env,
+  store,
+  now,
+  syncHeating = true,
+) {
+  const previous = await store.latestKnownBefore(now);
+  if (previous?.state !== 0) return;
+  const notice = await statusNotice(store, 1, previous, now);
+  const { chatId, includeLegacy } = await powerNotificationTarget(env, store);
+  await store.recordSample(now, 1, notice, chatId);
+  await deliverPowerMessages(env, store, chatId, includeLegacy);
+  if (syncHeating) await onPowerObservation(env, store, now);
 }

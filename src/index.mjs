@@ -4,8 +4,12 @@ import { checkBatteryPowerTransition } from "./battery-power-transition.mjs";
 import { bridgeHeartbeat } from "./battery-bridge-http.mjs";
 import { deliverBatteryPush } from "./battery-push.mjs";
 import { handleBatteryTelemetry } from "./battery-http.mjs";
-import { sample } from "./monitor.mjs";
-import { claimTapoLossConfirmation } from "./power-verification.mjs";
+import { publishPowerRestored, sample } from "./monitor.mjs";
+import {
+  claimTapoLossConfirmation,
+  tapoConfirmsGrid,
+  verifyPowerState,
+} from "./power-verification.mjs";
 import { handleDashboard } from "./dashboard-http.mjs";
 import { createStore } from "./store.mjs";
 import { handleTelegram } from "./telegram.mjs";
@@ -36,9 +40,27 @@ const worker = {
                   }
                 }
               : undefined,
-          ).catch((error) => {
-            console.warn("Bluetti power read failed", error?.name);
-          })
+          )
+            .then(async () => {
+              if (
+                !minuteTick ||
+                env.TAPO_GRID_SOURCE_ENABLED !== "true" ||
+                Math.floor(now / 60) % 3 === 0 ||
+                (await store.latestKnownBefore(now))?.state !== 0 ||
+                !(await tapoConfirmsGrid(env))
+              )
+                return;
+              await verifyPowerState(
+                store,
+                1,
+                now,
+                Boolean(env.BMS_INGEST_TOKEN),
+              );
+              await publishPowerRestored(env, store, now);
+            })
+            .catch((error) => {
+              console.warn("Bluetti monitoring failed", error?.name);
+            })
         : undefined;
     await Promise.all([
       minuteTick ? undefined : sample(env, store, now),

@@ -1,3 +1,4 @@
+import { publishPowerRestored } from "./monitor.mjs";
 import { resolveGridPower } from "./power-verification.mjs";
 import { readOnline } from "./tuya.mjs";
 
@@ -33,5 +34,6 @@ export async function refreshLivePower(env, store, now) {
     return new Response(null, { status: tuya === null ? 503 : 204, headers });
   }
   await store.putSetting(snapshotKey, JSON.stringify({ ts: now, state }));
+  if (state === 1) await publishPowerRestored(env, store, now, false);
   return new Response(null, { status: 204, headers });
 }

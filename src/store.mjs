@@ -247,8 +247,25 @@ export function createStore(db, batteryDb = db) {
           .prepare("INSERT OR IGNORE INTO samples VALUES (?, ?)")
           .bind(timestamp, state),
       ];
-      if (notice)
-        writes.push(enqueue(`state:${timestamp}`, timestamp, notice, chatId));
+      if (notice) {
+        writes.unshift(
+          db
+            .prepare(
+              `INSERT OR IGNORE INTO outbox (id, ts, message, chat_id)
+             SELECT ?, ?, ?, ?
+             WHERE NOT EXISTS (SELECT 1 FROM samples WHERE ts >= ?)
+               AND (SELECT state FROM samples WHERE state IS NOT NULL ORDER BY ts DESC LIMIT 1) <> ?`,
+            )
+            .bind(
+              `state:${timestamp}:${chatId}`,
+              timestamp,
+              notice,
+              chatId,
+              timestamp,
+              state,
+            ),
+        );
+      }
       return db.batch(writes);
     },
 

@@ -3,6 +3,8 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import worker from "../src/index.mjs";
+import { refreshLivePower } from "../src/live-power.mjs";
+import { createStore } from "../src/store.mjs";
 import { recentOutages, report, summarizeOutages } from "../src/report.mjs";
 
 function sqliteBinding() {
@@ -374,4 +376,38 @@ test("the daily report clips midnight and bridges a single matching offline gap"
   const value = await report(store, now);
   assert.match(value, /Offline:<\/b> 12 min across 1 interval/);
   assert.match(value, /00:00–00:12/);
+});
+
+test("live confirmation closes a recorded outage and delivers a single restoration notice", async (context) => {
+  const DB = sqliteBinding();
+  context.after(() => DB.sqlite.close());
+  const now = 1797451900;
+  DB.sqlite.prepare("INSERT INTO samples VALUES (?, 0)").run(now - 120);
+  const sent = [];
+  context.mock.method(globalThis, "fetch", async (url, options) => {
+    if (url.includes("/token?"))
+      return Response.json({
+        success: true,
+        result: { access_token: "test", expire_time: 3600 },
+      });
+    if (url.startsWith("https://openapi.tuyaeu.com/"))
+      return Response.json({ success: true, result: { is_online: true } });
+    assert.match(url, /api\.telegram\.org/);
+    sent.push(JSON.parse(options.body));
+    return Response.json({ ok: true });
+  });
+  const env = {
+    DB,
+    TELEGRAM_CHAT_ID: "42",
+    TELEGRAM_TOKEN: "test",
+    TUYA_CLIENT_ID: "test",
+    TUYA_CLIENT_SECRET: "test",
+    TUYA_DEVICE_ID: "test",
+  };
+  const store = createStore(DB);
+  assert.equal((await refreshLivePower(env, store, now)).status, 204);
+  assert.equal((await store.latest()).state, 1);
+  assert.match(sent[0].text, /Power restored/);
+  assert.equal((await refreshLivePower(env, store, now + 60)).status, 204);
+  assert.equal(sent.length, 1);
 });
