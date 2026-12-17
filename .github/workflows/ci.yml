@@ -87,9 +87,18 @@ jobs:
       - name: Deploy to Cloudflare
         if: steps.release.outputs.current == 'true'
         env:
+          CLIMATE_INGEST_TOKEN: ${{ secrets.CLIMATE_INGEST_TOKEN }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           : "${CLOUDFLARE_API_TOKEN:?Set the CLOUDFLARE_API_TOKEN repository secret}"
           : "${CLOUDFLARE_ACCOUNT_ID:?Set the CLOUDFLARE_ACCOUNT_ID repository variable}"
-          npm exec -- wrangler deploy --config wrangler.local.toml --keep-vars
+          args=(--config wrangler.local.toml --keep-vars)
+          if [[ -n "$CLIMATE_INGEST_TOKEN" ]]; then
+            umask 077
+            deploy_secrets="$(mktemp)"
+            trap 'rm -f "$deploy_secrets"' EXIT
+            printf 'CLIMATE_INGEST_TOKEN=%s\n' "$CLIMATE_INGEST_TOKEN" > "$deploy_secrets"
+            args+=(--secrets-file "$deploy_secrets")
+          fi
+          npm exec -- wrangler deploy "${args[@]}"

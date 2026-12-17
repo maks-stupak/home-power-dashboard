@@ -14,11 +14,12 @@ stay on their existing routes and schedules.
    scanner. Note each sensor's advertising MAC and match it to its room.
 2. Set the Worker variable `CLIMATE_SENSORS` to JSON such as
    `{"korney":"aabbccddeeff","living":"112233445566"}` using the actual MACs
-   without separators. Keep this mapping out of Git.
+   without separators. Set the Worker secret `CLIMATE_INGEST_TOKEN` to a dedicated random token. Keep the mapping and token out of Git.
 3. Preserve the existing `firmware/secrets.yaml` BMS settings. Add
    `climate_macs` with the same lowercase MACs separated and surrounded by
    commas, for example `",aabbccddeeff,112233445566,"`, and
-   `climate_telemetry_url` ending in `/telemetry/climate`. See
+   `climate_telemetry_url` ending in `/telemetry/climate` on the dashboard Worker. Set
+   `climate_authorization` to the climate token prefixed with `Bearer `. See
    [the secrets example](../firmware/secrets.example.yaml).
 4. Build with `esphome compile firmware/battery-bridge-with-climate.yaml`.
    When USB is available, upload with
@@ -33,7 +34,7 @@ stay on their existing routes and schedules.
 
 `POST /telemetry/climate` accepts a JSON object mapping normalized advertising
 MACs to hex-encoded BTHome service data, starting with the device information
-byte. It uses the existing ESP32 ingest bearer token. The backend accepts
+byte. It uses the dedicated climate ingest bearer token. The backend accepts
 unencrypted v2 packets for configured sensors and stores the latest reading.
 A timestamp is the server receipt time in Unix milliseconds. The gateway
 only forwards recently received packets. A reading becomes stale after

@@ -31,5 +31,5 @@ interval:
                 url: !secret climate_telemetry_url
                 body: !lambda return id(climate_packets).take(millis());
                 request_headers:
-                  Authorization: !secret telemetry_authorization
+                  Authorization: !secret climate_authorization
                   Content-Type: application/json

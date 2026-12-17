@@ -75,9 +75,12 @@ export async function receiveClimate(
   store: Store,
   now: number,
 ) {
-  if (!env.BMS_INGEST_TOKEN || request.method !== "POST")
+  if (!env.CLIMATE_INGEST_TOKEN || request.method !== "POST")
     return new Response(null, { status: 404 });
-  if (request.headers.get("authorization") !== `Bearer ${env.BMS_INGEST_TOKEN}`)
+  if (
+    request.headers.get("authorization") !==
+    `Bearer ${env.CLIMATE_INGEST_TOKEN}`
+  )
     return new Response(null, { status: 401 });
   const body = await request.text();
   if (body.length > 2048) return new Response(null, { status: 413 });

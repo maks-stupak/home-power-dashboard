@@ -25,7 +25,7 @@ test("decodes a captured PVVX BTHome frame and rejects encrypted and ancillary f
 
 test("only the authenticated gateway updates allowlisted sensors and stale values retain their timestamp", async () => {
   const env = {
-    BMS_INGEST_TOKEN: "test",
+    CLIMATE_INGEST_TOKEN: "test",
     CLIMATE_SENSORS: '{"korney":"aaaaaaaaaaaa","living":"bbbbbbbbbbbb"}',
   };
   const entries = new Map();
