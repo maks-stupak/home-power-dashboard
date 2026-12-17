@@ -1233,9 +1233,3 @@ button.status-chip:hover:enabled {
 .card-disclosure-summary.dtek-panel-summary {
   inline-size: 10rem;
 }
-
-.dtek-panel-schedule {
-  margin-block-start: 1rem;
-  padding-block-start: 0.8rem;
-  border-block-start: 1px solid var(--border);
-}

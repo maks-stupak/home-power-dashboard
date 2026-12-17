@@ -101,8 +101,13 @@ export function resetSchedule() {
   byId("dtek-schedule").hidden = true;
 }
 
-export async function loadSchedule(force = false) {
-  if (loading || (!force && Date.now() - lastRequest < 60_000)) return;
+export async function loadSchedule() {
+  if (
+    byId("dashboard").hidden ||
+    loading ||
+    Date.now() - lastRequest < 15 * 60_000
+  )
+    return;
   lastRequest = Date.now();
   const request = new window.AbortController();
   loading = request;
@@ -120,8 +125,8 @@ export async function loadSchedule(force = false) {
     schedule = await response.json();
   } catch {
     if (request.signal.aborted) return;
-    schedule = null;
-    message = "Schedule temporarily unavailable.";
+    lastRequest = Date.now() - 14 * 60_000;
+    if (!schedule) message = "Schedule temporarily unavailable.";
   } finally {
     if (loading === request) loading = null;
   }

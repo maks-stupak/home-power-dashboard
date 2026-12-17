@@ -1,6 +1,8 @@
 import { renderHistory } from "./dashboard-view.mjs";
 
 const byId = (id) => document.getElementById(id);
+const panel = byId("outage-history-panel");
+const refreshInterval = 10 * 60_000;
 const status = byId("outage-history-status");
 const list = byId("intervals");
 const newer = byId("outage-history-newer");
@@ -51,12 +53,15 @@ async function loadPage(target, cursor) {
 }
 
 export function refreshOutageHistory(force = false) {
-  if (index === 0 && (force || Date.now() - refreshedAt >= 55_000)) {
+  if (!panel.open) return;
+  if (force) return loadPage(index, cursors[index]);
+  if (index === 0 && Date.now() - refreshedAt >= refreshInterval) {
     return loadPage(0, null);
   }
 }
 
 export function resetOutageHistory() {
+  panel.open = false;
   pending?.abort();
   pending = undefined;
   cursors = [null];
@@ -74,4 +79,8 @@ newer.addEventListener("click", () => {
 
 older.addEventListener("click", () => {
   if (nextCursor !== null) void loadPage(index + 1, nextCursor);
+});
+
+panel.addEventListener("toggle", () => {
+  if (panel.open) void refreshOutageHistory(true);
 });

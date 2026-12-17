@@ -18,6 +18,7 @@ export async function getDashboard(
   bridgeEnabled = false,
   bluettiEnabled = false,
   includeDtek = true,
+  includeHistory = true,
 ) {
   const windowStart = now - 86_400;
   const [
@@ -34,7 +35,7 @@ export async function getDashboard(
   ] = await Promise.all([
     store.latest(),
     summarizeOutages(store, windowStart, now),
-    recentOutages(store, now),
+    includeHistory ? recentOutages(store, now) : [],
     includeDtek ? store.setting("dtek_snapshot") : null,
     includeDtek ? store.setting("dtek_refresh_until") : null,
     includeDtek ? store.setting("dtek_refresh_failed") : null,

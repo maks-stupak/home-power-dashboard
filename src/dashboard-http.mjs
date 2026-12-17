@@ -1,3 +1,4 @@
+import { dayStart } from "./domain.mjs";
 import { onPowerObservation } from "./heating.ts";
 import { handleHeating } from "./heating-http.ts";
 import { handleBluetti } from "./bluetti.mjs";
@@ -12,6 +13,32 @@ import { fetchSchedule } from "./dtek-schedule.mjs";
 import { startDtekLookup } from "./dtek-dispatch.mjs";
 
 const privateHeaders = { "cache-control": "no-store" };
+
+/**
+ * @template T
+ * @param {import("./types.d.ts").Store} store
+ * @param {string} key
+ * @param {number} now
+ * @param {() => Promise<T>} read
+ * @returns {Promise<T>}
+ */
+async function cachedDashboardData(store, key, now, read) {
+  const raw = await store.setting(key);
+  const cached = /** @type {{ at: number, data: T } | null} */ (
+    raw ? JSON.parse(raw) : null
+  );
+  if (
+    cached &&
+    now >= cached.at &&
+    now - cached.at < 900 &&
+    cached.at >= dayStart(now)
+  ) {
+    return cached.data;
+  }
+  const data = await read();
+  await store.putSetting(key, JSON.stringify({ at: now, data }));
+  return data;
+}
 
 /** @param {Request} request @param {import("./types.d.ts").Env} env @param {import("./types.d.ts").Store} store */
 export async function handleDashboard(request, env, store) {
@@ -93,9 +120,17 @@ export async function handleDashboard(request, env, store) {
     if (!group || !/^\d{1,2}\.\d{1,2}$/.test(group))
       return new Response(null, { status: 404, headers: privateHeaders });
     try {
-      return Response.json(await fetchSchedule(group, Date.now()), {
-        headers: privateHeaders,
-      });
+      return Response.json(
+        await cachedDashboardData(
+          store,
+          `dashboard_schedule_v1:${group}`,
+          now,
+          () => fetchSchedule(group, now * 1000),
+        ),
+        {
+          headers: privateHeaders,
+        },
+      );
     } catch {
       return new Response(null, { status: 503, headers: privateHeaders });
     }
@@ -110,6 +145,7 @@ export async function handleDashboard(request, env, store) {
           Boolean(env.BMS_INGEST_TOKEN),
           Boolean(env.BLUETTI_READER_URL && env.BLUETTI_READER_TOKEN),
           url.searchParams.get("dtek") !== "0",
+          url.searchParams.get("history") !== "0",
         )),
         bluettiControlEnabled: env.BLUETTI_CONTROL_ENABLED === "true",
         bluettiAutoCutoff: env.BLUETTI_AUTO_CUTOFF === "true",
@@ -123,9 +159,17 @@ export async function handleDashboard(request, env, store) {
     url.pathname === "/app/api/daily-statistics" &&
     request.method === "GET"
   ) {
-    return Response.json(await dailyStatistics(store, now), {
-      headers: privateHeaders,
-    });
+    return Response.json(
+      await cachedDashboardData(
+        store,
+        "dashboard_daily_statistics_v1",
+        now,
+        () => dailyStatistics(store, now),
+      ),
+      {
+        headers: privateHeaders,
+      },
+    );
   }
   if (url.pathname === "/app/api/dtek" && request.method === "GET") {
     const [snapshot, pendingUntil, failed] = await Promise.all([

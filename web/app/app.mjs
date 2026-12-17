@@ -26,6 +26,8 @@ let lastGrid;
 let dashboardRequest;
 let dtekPending = false;
 let statisticsDate;
+let statisticsLoadedAt = 0;
+const statisticsRefreshMs = 15 * 60_000;
 let loadingStatistics = false;
 const kyivDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Kyiv" });
 
@@ -33,6 +35,8 @@ function showLogin(message = "") {
   dtekPending = false;
   dtekPanel.open = false;
   resetSchedule();
+  statisticsLoadedAt = 0;
+  statisticsDate = undefined;
   resetBridge();
   hideBatteryPush();
   resetOutageHistory();
@@ -53,14 +57,13 @@ function loadDashboard() {
 async function requestDashboard() {
   refresh.disabled = true;
   try {
-    const response = await fetch("/app/api/dashboard?dtek=0", {
+    const response = await fetch("/app/api/dashboard?dtek=0&history=0", {
       cache: "no-store",
     });
     if (response.status === 401) return showLogin();
     if (!response.ok) throw new Error("Dashboard unavailable");
     const data = await response.json();
     renderDashboard(data);
-    void refreshOutageHistory();
     renderBattery(data.batteryEnabled, data.battery, data.status);
     renderBluetti(data);
     if (dashboard.hidden || lastGrid !== data.status) void loadHeating();
@@ -78,6 +81,7 @@ async function requestDashboard() {
       statisticsDate &&
       kyivDate.format(data.windowEnd * 1000) !== statisticsDate
     ) {
+      statisticsLoadedAt = 0;
       void loadStatistics();
     }
     return data;
@@ -93,7 +97,12 @@ async function requestDashboard() {
 
 const loginForm = byId("login-form");
 async function loadStatistics() {
-  if (dashboard.hidden || loadingStatistics) return;
+  if (
+    dashboard.hidden ||
+    loadingStatistics ||
+    Date.now() - statisticsLoadedAt < statisticsRefreshMs
+  )
+    return;
   loadingStatistics = true;
   try {
     const response = await fetch("/app/api/daily-statistics", {
@@ -103,6 +112,7 @@ async function loadStatistics() {
     const data = await response.json();
     renderDailyStatistics(data);
     statisticsDate = data.today;
+    statisticsLoadedAt = Date.now();
   } catch {
     byId("daily-coverage").textContent = "Could not refresh daily statistics.";
   } finally {
@@ -133,7 +143,7 @@ async function refreshPower() {
 
 async function loadPage() {
   await loadDashboard();
-  await Promise.all([loadStatistics(), refreshPower()]);
+  await Promise.all([loadStatistics(), loadSchedule(), refreshPower()]);
 }
 
 async function signIn(key) {
@@ -200,13 +210,13 @@ async function refreshAll() {
   await loadPage();
   if (!dashboard.hidden) {
     void loadHeating();
+    void refreshOutageHistory(true);
   }
 }
 
 refresh.addEventListener("click", refreshAll);
 dtekPanel.addEventListener("toggle", () => {
   if (!dtekPanel.open || dashboard.hidden) return;
-  void loadSchedule(true);
   if (dtekPending) void pollDtek();
   else void refreshDtek();
 });
@@ -225,7 +235,12 @@ async function resumeDashboard() {
   const data = await loadDashboard();
   if (data && !dashboard.hidden && previousGrid === data.status)
     void loadHeating();
-  await refreshPower();
+  await Promise.all([
+    refreshPower(),
+    loadStatistics(),
+    loadSchedule(),
+    refreshOutageHistory(),
+  ]);
 }
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) void resumeDashboard();
@@ -234,7 +249,11 @@ window.addEventListener("pageshow", (event) => {
   if (event.persisted && !document.hidden) void resumeDashboard();
 });
 setInterval(() => {
-  if (!document.hidden && !dashboard.hidden) loadDashboard();
+  if (document.hidden || dashboard.hidden) return;
+  void loadDashboard();
+  void refreshOutageHistory();
+  void loadStatistics();
+  void loadSchedule();
 }, 60_000);
 
 setInterval(() => {

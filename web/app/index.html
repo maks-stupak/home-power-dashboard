@@ -167,6 +167,41 @@
           </details>
         </section>
 
+        <section
+          id="dtek-schedule"
+          class="card"
+          aria-labelledby="schedule-title"
+          hidden
+        >
+          <div class="card-heading">
+            <h2 id="schedule-title">Planned outages</h2>
+            <span id="schedule-group" class="status-chip" hidden></span>
+          </div>
+          <div
+            id="schedule-days"
+            class="schedule-days"
+            role="group"
+            aria-label="Schedule date"
+            hidden
+          >
+            <button type="button" data-schedule-day="today" aria-pressed="true">
+              Today
+            </button>
+            <button
+              type="button"
+              data-schedule-day="tomorrow"
+              aria-pressed="false"
+            >
+              Tomorrow
+            </button>
+          </div>
+          <p id="schedule-message" class="muted" role="status"></p>
+          <ul id="schedule-windows" class="schedule-windows"></ul>
+          <p id="schedule-source" class="muted" hidden>
+            Source: YASNO schedule. Actual outages may differ.
+          </p>
+        </section>
+
         <section class="card" aria-labelledby="dtek-title">
           <h2 id="dtek-title">DTEK</h2>
           <details id="dtek-panel" class="card-disclosure">
@@ -193,44 +228,6 @@
               <p id="dtek-extra" class="muted" hidden></p>
               <dl id="dtek-details" hidden></dl>
             </details>
-            <section
-              id="dtek-schedule"
-              class="dtek-panel-schedule"
-              aria-labelledby="schedule-title"
-              hidden
-            >
-              <div class="card-heading">
-                <h2 id="schedule-title">Planned outages</h2>
-                <span id="schedule-group" class="status-chip" hidden></span>
-              </div>
-              <div
-                id="schedule-days"
-                class="schedule-days"
-                role="group"
-                aria-label="Schedule date"
-                hidden
-              >
-                <button
-                  type="button"
-                  data-schedule-day="today"
-                  aria-pressed="true"
-                >
-                  Today
-                </button>
-                <button
-                  type="button"
-                  data-schedule-day="tomorrow"
-                  aria-pressed="false"
-                >
-                  Tomorrow
-                </button>
-              </div>
-              <p id="schedule-message" class="muted" role="status"></p>
-              <ul id="schedule-windows" class="schedule-windows"></ul>
-              <p id="schedule-source" class="muted" hidden>
-                Source: YASNO schedule. Actual outages may differ.
-              </p>
-            </section>
           </details>
         </section>
 
@@ -515,7 +512,7 @@
               <dd id="count">—</dd>
             </div>
           </dl>
-          <details class="card-disclosure">
+          <details id="outage-history-panel" class="card-disclosure">
             <summary class="card-disclosure-summary history-disclosure-summary">
               Outage history
             </summary>
