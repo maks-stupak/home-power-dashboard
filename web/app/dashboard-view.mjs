@@ -42,7 +42,6 @@ function dtekIsStale(snapshot, now) {
 export function setDtekLoading(loading, message = "") {
   byId("dtek-loader").hidden = !loading;
   byId("dtek-result").hidden = loading;
-  byId("refresh-dtek").disabled = loading;
   byId("dtek-refresh-status").textContent = message;
   if (loading) byId("dtek-disclosure").hidden = true;
   else {

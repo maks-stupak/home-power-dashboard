@@ -21,7 +21,6 @@ const dashboard = byId("dashboard");
 const feedback = byId("feedback");
 const refresh = byId("refresh");
 const logout = byId("logout");
-const dtekButton = byId("refresh-dtek");
 const dtekPanel = byId("dtek-panel");
 let lastGrid;
 let dashboardRequest;
@@ -205,7 +204,6 @@ async function refreshAll() {
 }
 
 refresh.addEventListener("click", refreshAll);
-dtekButton.addEventListener("click", refreshDtek);
 dtekPanel.addEventListener("toggle", () => {
   if (!dtekPanel.open || dashboard.hidden) return;
   void loadSchedule(true);
