@@ -4,13 +4,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { runInNewContext } from "node:vm";
 import { readFileSync } from "node:fs";
-import {
-  kyiv,
-  climate,
-  alertStatus,
-  weather,
-  external,
-} from "../src/kindle.ts";
+import { kyiv } from "../src/kindle-clock.ts";
+import { climate } from "../src/kindle-rooms.ts";
+import { alertStatus, weather, external } from "../src/kindle.ts";
 import { handleDashboard } from "../src/dashboard-http.mjs";
 const fixtureSite = { latitude: 0, longitude: 0, alertIds: [3, 2, 1] };
 const browser = {};

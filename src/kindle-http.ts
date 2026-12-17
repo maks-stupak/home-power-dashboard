@@ -1,6 +1,8 @@
 import type { Env, Store } from "./types.d.ts";
 import type { getDashboard } from "./dashboard.mjs";
-import { kyiv, external, rooms } from "./kindle.ts";
+import { external } from "./kindle.ts";
+import { kyiv } from "./kindle-clock.ts";
+import { rooms } from "./kindle-rooms.ts";
 
 const privateHeaders = { "cache-control": "no-store" };
 

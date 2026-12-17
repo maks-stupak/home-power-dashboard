@@ -33,16 +33,17 @@ The scripts under kindle/device are diagnostic prototypes. Do not install the pr
 
 Set the HTTPS origin and room labels in `native/site.go` before building. Use only a server you control. The browser fallback reads its labels from `web/kindle/index.html`. Set the Worker location in `src/kindle-site.ts` using decimal latitude, longitude and three Alerts.in.ua IDs in community, district, oblast order. Verify the IDs against the [location table](https://devs.alerts.in.ua/) before enabling alerts. An undefined site disables weather and alerts. Never infer a city all-clear from a partial regional alert.
 
-| Module                                            | Responsibility                                            |
-| ------------------------------------------------- | --------------------------------------------------------- |
-| `src/kindle-auth.ts`                              | Device token verification and route permissions           |
-| `src/kindle-http.ts`                              | HTTP routing and minimal dashboard fields                 |
-| `src/kindle.ts`                                   | Time, room readings, forecast and alert normalization     |
-| `src/heating-cache.ts`                            | Shared reading lifetime and concurrent readers            |
-| `native/data.go`, `native/controls.go`            | HTTPS polling, command validation and readback            |
-| `native/main.go`, `native/paint.go`               | Input and timers, grayscale rendering by section          |
-| `native/touch_linux_arm.go`, `native/power.go`    | Device calibration, touch frames and sleep ownership      |
-| `web/kindle/api.js`, `platform.js`, `schedule.js` | Browser transport, platform hooks and outage calculations |
+| Module                                            | Responsibility                                                  |
+| ------------------------------------------------- | --------------------------------------------------------------- |
+| `src/kindle-auth.ts`                              | Device token verification and route permissions                 |
+| `src/kindle-http.ts`                              | HTTP routing and minimal dashboard fields                       |
+| `src/kindle.ts`                                   | Weather and alert providers, caching and response normalization |
+| `src/kindle-clock.ts`, `src/kindle-rooms.ts`      | Kyiv time and stored sensor readings                            |
+| `src/heating-cache.ts`                            | Shared reading lifetime and concurrent readers                  |
+| `native/data.go`, `native/controls.go`            | HTTPS polling, command validation and readback                  |
+| `native/main.go`, `native/paint.go`               | Input and timers, grayscale rendering by section                |
+| `native/touch_linux_arm.go`, `native/power.go`    | Device calibration, touch frames and sleep ownership            |
+| `web/kindle/api.js`, `platform.js`, `schedule.js` | Browser transport, platform hooks and outage calculations       |
 
 Keep provider credentials in Worker secrets. Add new sources behind the Worker and test missing, stale, malformed and rate-limited responses before displaying them. A provider change should preserve the client response shape. Deploy the Worker before upgrading readers. Restore the previous Worker version and matching device files on rollback.
 

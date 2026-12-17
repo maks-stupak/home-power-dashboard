@@ -1,23 +1,7 @@
-import { site, roomKeys, type Site } from "./kindle-site.ts";
-import type { Env, Store } from "./types.d.ts";
-import { localDate, localTime } from "./domain.mjs";
-
-export function kyiv(now: number) {
-  const date = localDate.format(now);
-  const offset = (ms: number) => Number(localTime.format(ms).slice(0, 2));
-  const midnight = Date.parse(date);
-  return {
-    date,
-    time: localTime.format(now),
-    now,
-    dst: [0, 1].map(
-      (i) =>
-        offset(midnight + i * 86400000 + 43200000) -
-        offset(midnight + i * 86400000) -
-        12,
-    ),
-  };
-}
+import { site, type Site } from "./kindle-site.ts";
+import type { Env } from "./types.d.ts";
+import { localDate } from "./domain.mjs";
+import { object } from "./kindle-json.ts";
 
 export function alertStatus(map: unknown, ids: Site["alertIds"]) {
   if (typeof map !== "string") return "unknown";
@@ -27,11 +11,6 @@ export function alertStatus(map: unknown, ids: Site["alertIds"]) {
     levels.slice(1).every((x) => x === "N" || x === "P")
     ? "clear"
     : "unknown";
-}
-function object(value: unknown): Record<string, unknown> {
-  if (!value || typeof value !== "object" || Array.isArray(value))
-    throw Error("Invalid data");
-  return Object.fromEntries(Object.entries(value));
 }
 function degrees(n: unknown) {
   if (typeof n !== "number" || !Number.isFinite(n) || Math.abs(n) > 90)
@@ -61,47 +40,6 @@ export function weather(data: unknown, now: number) {
     high: degrees(first(daily.temperature_2m_max)),
     code,
   };
-}
-export function climate(raw: string | null, now: number) {
-  if (!raw) return { status: "Sensor pending" };
-  try {
-    const s = object(JSON.parse(raw));
-    if (s.online === false) return { status: "Offline" };
-    if (
-      typeof s.measuredAt !== "number" ||
-      s.measuredAt > now ||
-      now - s.measuredAt > 300000
-    )
-      return { status: "Stale" };
-    const temperature =
-      typeof s.temperature === "number" && Math.abs(s.temperature) < 100
-        ? s.temperature
-        : null;
-    const humidity =
-      typeof s.humidity === "number" && s.humidity >= 0 && s.humidity <= 100
-        ? s.humidity
-        : null;
-    return {
-      temperature,
-      humidity,
-      status:
-        temperature === null || humidity === null
-          ? "Missing reading"
-          : "Connected",
-    };
-  } catch {
-    return { status: "Unavailable" };
-  }
-}
-export async function rooms(store: Store, now: number) {
-  return Promise.all(
-    roomKeys.map(async (room) => {
-      const id = await store.setting("climate_id_" + room);
-      return id
-        ? climate((await store.setting("climate_sample_" + id)) ?? "{}", now)
-        : climate(null, now);
-    }),
-  );
 }
 const forecast = (location: Site) =>
   "https://api.open-meteo.com/v1/forecast?latitude=" +
