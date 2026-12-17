@@ -10,3 +10,7 @@ node_modules/
 coverage/
 *.sqlite*
 *.log
+.homepower/
+device.token
+/kindle/**/snapshot.json
+/kindle/**/HomePower-Native.arm

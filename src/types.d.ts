@@ -65,6 +65,10 @@ export interface Store {
   latestKnownBefore(timestamp: number): Promise<Sample | null>;
   samplesBetween(start: number, end: number): Promise<Sample[]>;
   samplesBefore(before: number, limit: number): Promise<Sample[]>;
+  claimHeatingRead(
+    previous: string | undefined,
+    next: string,
+  ): Promise<boolean>;
   claimHeating(until: number, now: number): Promise<boolean>;
   releaseHeating(until: number): Promise<void>;
   setting(name: string): Promise<string | undefined>;
@@ -93,6 +97,9 @@ export interface Store {
 }
 
 export interface Env {
+  HEATING_POLL_SECONDS?: string;
+  KINDLE_TOKEN_SHA256?: string;
+  ALERTS_IN_UA_TOKEN?: string;
   DB: D1Database;
   BATTERY_DB?: D1Database;
   TUYA_CLIENT_ID: string;

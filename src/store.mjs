@@ -147,6 +147,23 @@ export function createStore(db, batteryDb = db) {
       return result.results.reverse();
     },
 
+    async claimHeatingRead(previous, next) {
+      const result =
+        previous === undefined
+          ? await db
+              .prepare(
+                "INSERT OR IGNORE INTO settings(name,value) VALUES ('heating_read_v1', ?) RETURNING name",
+              )
+              .bind(next)
+              .all()
+          : await db
+              .prepare(
+                "UPDATE settings SET value=? WHERE name='heating_read_v1' AND value=? RETURNING name",
+              )
+              .bind(next, previous)
+              .all();
+      return result.results.length > 0;
+    },
     async claimHeating(until, now) {
       const result = await db
         .prepare(

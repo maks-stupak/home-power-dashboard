@@ -1,0 +1,59 @@
+#!/bin/sh
+# Name: Home Power Dashboard
+# DontUseFBInk
+set -eu
+umask 077
+base=/mnt/us/documents
+exec > "$base/HomePower-Native-$$.log" 2>&1
+echo "Home Power Dashboard"
+export DISPLAY=:0
+export HP_DATA="$base/.homepower"
+dir=$(mktemp -d /tmp/homepower.XXXXXX)
+export HP_HEARTBEAT="$dir/heartbeat"
+export HP_MARKER="$dir/awake"
+guard=
+child=
+cleanup(){
+ trap - EXIT INT HUP TERM
+ if [ -n "$guard" ]; then kill "$guard" 2>/dev/null || true; fi
+ if [ -n "$child" ]; then kill "$child" 2>/dev/null || true; fi
+ if [ -f "$HP_MARKER" ]; then
+  for attempt in 1 2 3; do
+   lipc-set-prop com.lab126.powerd preventScreenSaver 0 || true
+   restored=$(lipc-get-prop com.lab126.powerd preventScreenSaver || echo unknown)
+   echo "Restored sleep setting: $restored"
+   [ "$restored" != 0 ] || break
+   sleep 1
+  done
+ fi
+ rm -f "$dir/panel" "$HP_MARKER" "$dir/heartbeat"
+ rmdir "$dir" || true
+ echo "Dashboard closed"
+}
+trap cleanup EXIT INT HUP TERM
+cp "$base/HomePower-Native.arm" "$dir/panel"
+echo "__HASH__  $dir/panel" | sha256sum -c - || exit 1
+chmod 700 "$dir/panel"
+"$dir/panel" &
+child=$!
+(
+ trap - EXIT
+ sleeper=
+ trap 'if [ -n "$sleeper" ]; then kill "$sleeper" 2>/dev/null || true; fi; exit 0' TERM INT HUP
+ sleep 330 &
+ sleeper=$!
+ wait "$sleeper"
+ if [ -f "$HP_MARKER" ]; then
+  while [ -f "$dir/heartbeat" ]; do
+   rm -f "$dir/heartbeat"
+   sleep 180 &
+   sleeper=$!
+   wait "$sleeper"
+  done
+ fi
+ echo "Safety timeout"
+ kill "$child" 2>/dev/null || true
+) &
+guard=$!
+wait "$child" || echo "Dashboard returned an error"
+child=

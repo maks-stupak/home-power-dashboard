@@ -114,3 +114,27 @@ snapshot during request failures and show its age. Use the server's status
 fields to distinguish missing data from a confirmed outage. Reserve live power
 refresh and address lookup for user actions so an always-on screen leaves the
 provider budgets available for monitoring.
+
+## Native Kindle credential
+
+The [native panel](../kindle/README.md) sends its own bearer token over HTTPS.
+The Worker checks its SHA-256 digest against the optional KINDLE_TOKEN_SHA256
+secret. Device reads are limited to dashboard, dtek-schedule, heating, bluetti
+and kindle/{time,weather,alerts,rooms}. The dashboard response omits history
+and address data. Device writes require a matching Origin and are limited to
+a guarded heating step or a Bluetti relay change. Browser sessions are unchanged.
+Refresh reads shared snapshots and does not consume the live power check budget.
+
+## Shared thermostat readings
+
+GET /app/api/heating returns measuredAt in Unix seconds for the Tuya attempt.
+The Kindle and visible PWA check the same D1 entry each minute. A conditional
+update grants a single reader a 30-second lease. Other readers briefly wait
+or receive 409. An unavailable result is cached too. The Worker recomputes
+the grid and profile for each request. Writes use fresh readings and invalidate
+the shared sample, including pending reads, before releasing the writer lock.
+
+The default provider interval is 300 seconds. Set HEATING_POLL_SECONDS to 60
+only after verifying the account budget for all projects. Continuous polling
+at two calls per minute uses 89,280 calls in 31 days before monitoring,
+authentication, retries and commands. Remove the setting to restore the default.

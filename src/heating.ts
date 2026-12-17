@@ -14,7 +14,9 @@ import {
   transition,
   type Settings,
   type Change,
+  type Adjustment,
 } from "./heating-policy.ts";
+import { sharedReading, invalidateReading } from "./heating-cache.ts";
 const key = "heating";
 async function power(env: Env, store: Store, now: number) {
   const bridge = Boolean(env.BMS_INGEST_TOKEN);
@@ -30,7 +32,7 @@ export async function syncHeating(
   env: Env,
   store: Store,
   now: number,
-  action: Change | "read" | "tick",
+  action: Adjustment | Change | "read" | "tick",
 ) {
   const until = Date.now() + 120000;
   if (action !== "read" && !(await store.claimHeating(until, Date.now())))
@@ -43,13 +45,45 @@ export async function syncHeating(
     const save = () => store.putSetting(key, JSON.stringify(s));
     const grid = await power(env, store, now);
 
+    if (action === "read") return readHeating(env, store, now, s, grid);
+
     const change = typeof action === "object" ? action : null;
-    if (change) applyChange(s, change);
+    if (change && "profile" in change) {
+      const active = !s.auto
+        ? "manual"
+        : grid === 1
+          ? "grid"
+          : grid === 0
+            ? "eco"
+            : null;
+      if (active !== change.profile || s.pending !== undefined) return;
+      const reading = await thermostat(env, store)
+        .then((d) => d.read())
+        .catch(() => null);
+      const target = change.expected + change.step;
+      if (
+        !reading?.manual ||
+        reading.target !== change.expected ||
+        target < reading.min ||
+        target > reading.max
+      )
+        return;
+      if (s.auto) {
+        const field = grid === 1 ? "comfort" : "eco";
+        if (
+          s[field] !== change.expected ||
+          s.grid !== grid ||
+          (await power(env, store, now)) !== grid
+        )
+          return;
+        s[field] = target;
+      }
+      queue(s, target);
+    } else if (change) applyChange(s, change);
     const previous = s.grid;
-    if (action !== "read") transition(s, grid);
+    transition(s, grid);
     if (change || previous !== s.grid) await save();
     const due =
-      action !== "read" &&
       s.pending !== undefined &&
       (!s.auto || grid !== null) &&
       s.attempts < 3 &&
@@ -65,7 +99,7 @@ export async function syncHeating(
       if (target !== undefined && (!s.auto || grid !== null)) {
         if (reading.target === target) {
           queue(s);
-          if (action !== "read") await save();
+          await save();
         } else if (due) {
           if (
             !valid(target) ||
@@ -101,11 +135,35 @@ export async function syncHeating(
       reading = undefined;
     }
     if (action === "tick") return;
-    return syncSnapshot(s, grid, reading, offline);
+    return {
+      ...syncSnapshot(s, grid, reading, offline),
+      measuredAt: now,
+    };
   } finally {
-    if (action !== "read") await store.releaseHeating(until);
+    if (action !== "read") await finishWrite(store, until);
   }
 }
+async function readHeating(
+  env: Env,
+  store: Store,
+  now: number,
+  settings: Settings,
+  grid: 0 | 1 | null,
+) {
+  const sample = await sharedReading(env, store, now);
+  if (!sample) return;
+  if (
+    sample.reading &&
+    sample.reading.target === settings.pending &&
+    (!settings.auto || grid !== null)
+  )
+    queue(settings);
+  return {
+    ...syncSnapshot(settings, grid, sample.reading, sample.offline),
+    measuredAt: sample.at,
+  };
+}
+
 function syncSnapshot(
   s: Settings,
   grid: 0 | 1 | null,
@@ -195,6 +253,14 @@ export async function setChildLock(env: Env, store: Store, locked: boolean) {
     return "unconfirmed";
   } catch {
     return "unconfirmed";
+  } finally {
+    await finishWrite(store, until);
+  }
+}
+
+async function finishWrite(store: Store, until: number) {
+  try {
+    await invalidateReading(store);
   } finally {
     await store.releaseHeating(until);
   }

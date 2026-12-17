@@ -1,10 +1,24 @@
 import type { Env, Store } from "./types.d.ts";
 import { valid } from "./tuya-thermostat.ts";
 import { syncHeating, setChildLock } from "./heating.ts";
-import type { Change } from "./heating-policy.ts";
+import type { Change, Adjustment } from "./heating-policy.ts";
 const headers = { "cache-control": "no-store" };
-function parse(value: unknown): Change | null {
+function parse(value: unknown): Adjustment | Change | null {
   if (!value || typeof value !== "object") return null;
+  if ("profile" in value) {
+    const { profile } = value;
+    if (
+      Object.keys(value).length === 3 &&
+      (profile === "grid" || profile === "eco" || profile === "manual") &&
+      "expected" in value &&
+      valid(value.expected) &&
+      "step" in value &&
+      (value.step === 0.5 || value.step === -0.5) &&
+      valid(value.expected + value.step)
+    )
+      return { profile, expected: value.expected, step: value.step };
+    return null;
+  }
   if ("target" in value && valid(value.target)) return { target: value.target };
   if (
     "auto" in value &&

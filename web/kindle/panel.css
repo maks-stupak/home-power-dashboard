@@ -1,0 +1,538 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #fff;
+  color: #171717;
+  font:
+    14px Arial,
+    Helvetica,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+main {
+  max-width: 536px;
+  margin: auto;
+  padding: 16px 20px 12px;
+  min-height: 724px;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h2 {
+  font-size: 14px;
+  line-height: 18px;
+}
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.muted {
+  color: #555;
+  font-size: 11px;
+  line-height: 1.35;
+}
+.eyebrow {
+  font-size: 11px;
+  letter-spacing: 1.7px;
+  font-weight: bold;
+  color: #444;
+}
+.top {
+  height: 19px;
+}
+.top-right {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+}
+.icon {
+  width: 18px;
+  height: 18px;
+  vertical-align: middle;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+.hero {
+  padding: 9px 0 10px;
+}
+.clock {
+  font-size: 43px;
+  line-height: 1;
+  letter-spacing: -2px;
+  font-weight: 700;
+}
+.weather {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  text-align: right;
+}
+.weather .icon {
+  width: 39px;
+  height: 39px;
+}
+.weather-temp {
+  font-size: 31px;
+  line-height: 1;
+  letter-spacing: -1px;
+  font-weight: 700;
+}
+.alert {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid #b5b5b5;
+  background: #eee;
+  padding: 7px 9px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: bold;
+}
+.alert .muted {
+  margin-left: auto;
+  font-weight: normal;
+}
+.alert.active {
+  background: #171717;
+  color: #fff;
+  border-color: #171717;
+}
+.alert.active .muted {
+  color: #fff;
+}
+.gridstatus {
+  padding: 11px 0 10px;
+  border-bottom: 1px solid #b5b5b5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.gridstatus .icon {
+  width: 25px;
+  height: 25px;
+}
+.grow {
+  flex: 1;
+}
+.status-title {
+  font-size: 20px;
+  font-weight: bold;
+  line-height: 1.1;
+}
+.voltage {
+  font-size: 25px;
+  font-weight: bold;
+}
+.two {
+  display: flex;
+  gap: 9px;
+  margin: 10px 0;
+}
+.card {
+  border: 1px solid #a8a8a8;
+  border-radius: 5px;
+  padding: 10px 11px;
+  flex: 1;
+  min-width: 0;
+}
+.card h2 .icon {
+  width: 15px;
+  height: 15px;
+  margin-right: 3px;
+}
+.big {
+  font-size: 34px;
+  font-weight: bold;
+  letter-spacing: -1px;
+  line-height: 1.12;
+}
+.unit {
+  font-size: 17px;
+  font-weight: normal;
+  letter-spacing: 0;
+}
+.meter {
+  height: 6px;
+  margin: 5px 0;
+  background: #dedede;
+  border-radius: 1px;
+  overflow: hidden;
+}
+.meter span {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: #222;
+}
+.runtime {
+  font-size: 12px;
+  font-weight: bold;
+  margin-top: 4px;
+}
+button {
+  border: 1px solid #555;
+  background: #fff;
+  color: #171717;
+  border-radius: 4px;
+  font:
+    600 12px Arial,
+    sans-serif;
+  min-height: 34px;
+  padding: 4px 9px;
+  cursor: pointer;
+}
+button:active {
+  background: #ddd;
+}
+button[aria-pressed="true"].tab {
+  background: #222;
+  color: #fff;
+  border-color: #222;
+}
+.plug {
+  width: 100%;
+  margin-top: 5px;
+  min-height: 30px;
+}
+.heating {
+  padding: 9px 11px;
+}
+.heating-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 6px;
+}
+.heating-body > div {
+  width: 50%;
+}
+.roomtemp {
+  font-size: 30px;
+  font-weight: bold;
+  line-height: 1.15;
+  letter-spacing: -0.6px;
+}
+.target {
+  text-align: center;
+}
+.target-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 3px;
+}
+.target-controls button {
+  width: 42px;
+  height: 42px;
+  font-size: 24px;
+  padding: 0;
+}
+.target-val {
+  min-width: 66px;
+  font-size: 28px;
+  font-weight: bold;
+  letter-spacing: -0.7px;
+}
+.climate {
+  margin: 10px 0;
+}
+.section-title {
+  margin-bottom: 5px;
+}
+.climate .card {
+  background: #efefef;
+  border: 0;
+  padding: 7px 10px;
+}
+.climate .two {
+  margin: 0;
+}
+.climate-temp {
+  font-size: 24px;
+  font-weight: bold;
+  letter-spacing: -0.4px;
+}
+.climate .pending {
+  color: #666;
+}
+.humidity {
+  font-size: 12px;
+  color: #555;
+}
+.schedule {
+  border-top: 1px solid #aaa;
+  padding-top: 8px;
+}
+.tabs {
+  display: flex;
+  gap: 4px;
+}
+.tab {
+  min-height: 30px;
+  font-size: 11px;
+  padding: 3px 10px;
+}
+.timeline {
+  margin-top: 5px;
+}
+.timeline svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+.intervals {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-top: 3px;
+}
+.interval {
+  background: #eee;
+  padding: 4px 7px;
+  border-radius: 3px;
+  font-size: 12px;
+  font-weight: bold;
+}
+.legend {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  margin-top: 5px;
+  font-size: 10px;
+  color: #444;
+}
+.swatch {
+  display: inline-block;
+  width: 11px;
+  height: 11px;
+  border: 1px solid #777;
+  vertical-align: -2px;
+  margin-right: 3px;
+  background: #fff;
+}
+.swatch.off {
+  background: #222;
+  border-color: #222;
+}
+.swatch.unknown {
+  background: repeating-linear-gradient(
+    135deg,
+    #fff 0,
+    #fff 2px,
+    #888 2px,
+    #888 3px
+  );
+}
+.legend .last {
+  margin-left: auto;
+}
+.footer {
+  border-top: 1px solid #aaa;
+  margin-top: 8px;
+  padding-top: 5px;
+  font-size: 10px;
+  color: #555;
+}
+.footer button {
+  min-height: 24px;
+  border: 0;
+  padding: 1px 4px;
+  font-size: 11px;
+}
+.demo {
+  font-size: 9px;
+  color: #555;
+  letter-spacing: 0.6px;
+  text-align: center;
+  margin-top: 4px;
+}
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+@media (max-width: 420px) {
+  main {
+    padding: 12px;
+  }
+  .card {
+    padding: 8px;
+  }
+  .target-controls {
+    gap: 4px;
+  }
+  .target-val {
+    min-width: 57px;
+    font-size: 25px;
+  }
+  .interval {
+    font-size: 11px;
+    padding: 3px 5px;
+  }
+}
+
+main {
+  padding: 8px 18px 3px;
+}
+.top {
+  height: 17px;
+}
+.hero {
+  padding: 5px 0 6px;
+}
+.clock {
+  font-size: 40px;
+}
+.weather-temp {
+  font-size: 29px;
+}
+.alert {
+  padding: 4px 8px;
+}
+.gridstatus {
+  padding: 6px 0;
+}
+.two {
+  margin: 7px 0;
+  gap: 8px;
+}
+.card {
+  padding: 7px 9px;
+}
+.big {
+  font-size: 31px;
+}
+.meter {
+  margin: 3px 0;
+}
+.runtime {
+  margin-top: 2px;
+}
+.plug {
+  margin-top: 3px;
+  min-height: 27px;
+}
+.heating {
+  padding: 6px 9px;
+}
+.heating-body {
+  padding-top: 3px;
+}
+.target-controls {
+  margin-top: 1px;
+}
+.target-controls button {
+  height: 40px;
+  width: 40px;
+}
+.climate {
+  margin: 7px 0;
+}
+.climate .card {
+  padding: 5px 8px;
+}
+.section-title {
+  margin-bottom: 3px;
+}
+.climate-temp {
+  font-size: 22px;
+}
+.schedule {
+  padding-top: 5px;
+}
+.tab {
+  min-height: 27px;
+}
+.timeline {
+  margin-top: 3px;
+}
+.interval {
+  padding: 3px 6px;
+}
+.legend {
+  margin-top: 3px;
+}
+.footer {
+  margin-top: 5px;
+  padding-top: 3px;
+}
+.footer button {
+  min-height: 20px;
+}
+.demo {
+  margin-top: 2px;
+}
+
+body {
+  width: 536px;
+  margin: auto;
+}
+main {
+  min-height: 0;
+}
+button:disabled {
+  color: #777;
+  border-color: #aaa;
+}
+#login {
+  padding: 30px;
+}
+input {
+  height: 40px;
+}
+#sky {
+  font-size: 34px;
+}
+a {
+  color: inherit;
+}
+#heat-status,
+.intervals {
+  white-space: nowrap;
+  overflow: auto;
+}
+.intervals {
+  flex-wrap: nowrap;
+  min-height: 20px;
+  font-size: 12px;
+  align-items: center;
+}
+.interval {
+  flex-shrink: 0;
+}
+.timeline {
+  height: 103px;
+}
+.demo {
+  letter-spacing: 0;
+}
+.alert:not(.clear) svg {
+  display: none;
+}
+.active {
+  background: #222;
+  color: white;
+}
+[hidden] {
+  display: none !important;
+}
+.footer button {
+  min-height: 26px;
+}

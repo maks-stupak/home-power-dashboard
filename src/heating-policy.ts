@@ -27,6 +27,11 @@ export function transition(s: Settings, grid: PlugState) {
   queue(s, grid === 1 ? s.comfort : s.eco);
 }
 
+export type Adjustment = {
+  profile: "grid" | "eco" | "manual";
+  expected: number;
+  step: 0.5 | -0.5;
+};
 export type Change =
   { target: number } | { auto: boolean; comfort: number; eco: number };
 export function applyChange(s: Settings, change: Change) {

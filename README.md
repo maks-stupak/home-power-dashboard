@@ -265,3 +265,7 @@ The authenticated dashboard shows room temperature, target, battery level, deman
 Link one thermostat named `Floor Heating` (category `wk`) to the Smart Life account that owns the monitored plug. The existing Tuya project needs access to device details, the owner's device list, shadow properties and commands. Discovery caches the device ID in D1 settings. The adapter reads temperatures in tenths of a degree, intersects the device limits with 5–35 °C and writes only `temp_set` for temperature or `child_lock` for an explicit keypad request. No extra service, migration, Telegram integration or firmware update is required.
 
 The dashboard and scheduler share `grid-status.mjs`. The HTTP adapter validates requests, `heating-policy.ts` handles mode transitions, `heating.ts` coordinates the D1 lock, retries and readback, and `tuya-thermostat.ts` maps device data through the shared signed client. The dashboard session and same-origin POST checks apply to `/app/api/heating`. Run `npm test` for simulated grid transitions and device failures without accessing a real thermostat.
+
+## Kindle PW4
+
+See the [Kindle client and device checklist](kindle/README.md) for setup, tests, limitations and rollback.

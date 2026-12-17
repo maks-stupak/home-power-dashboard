@@ -82,7 +82,9 @@ function render(data) {
   el("sync").textContent =
     data.sync +
     " · " +
-    new Date().toLocaleTimeString([], {
+    new Date(
+      data.measuredAt ? data.measuredAt * 1000 : Date.now(),
+    ).toLocaleTimeString([], {
       hour: "2-digit",
       minute: "2-digit",
       hour12: false,
@@ -106,6 +108,12 @@ function render(data) {
   }
   preview();
   if (!r) manual.querySelector("output").value = "—";
+}
+let sharedRead = false;
+export function pollHeating() {
+  if (!sharedRead) return;
+  if (!busy && !dirty.size && !card.contains(document.activeElement))
+    void loadHeating();
 }
 export async function loadHeating(change) {
   if (busy) {
@@ -158,6 +166,7 @@ export async function loadHeating(change) {
       dirty.delete(change.target != null ? manual : settings);
       if (change.target != null) settings.elements.auto.checked = false;
     }
+    if (!change) sharedRead = Number.isFinite(data.measuredAt);
     render(data);
     if (
       change &&

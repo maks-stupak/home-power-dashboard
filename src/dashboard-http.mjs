@@ -1,3 +1,5 @@
+import { deviceAccess } from "./kindle-auth.ts";
+import { handleKindle, kindleDashboard } from "./kindle-http.ts";
 import { dayStart } from "./domain.mjs";
 import { onPowerObservation } from "./heating.ts";
 import { handleHeating } from "./heating-http.ts";
@@ -85,9 +87,12 @@ export async function handleDashboard(request, env, store) {
   if (url.pathname === "/app/api/session") {
     return sessionResponse(request, key);
   }
-  if (!(await hasSession(request, key))) {
+  const device = await deviceAccess(request, env.KINDLE_TOKEN_SHA256);
+  if (!device && !(await hasSession(request, key))) {
     return new Response(null, { status: 401, headers: privateHeaders });
   }
+  if (request.method === "GET" && url.pathname.startsWith("/app/api/kindle/"))
+    return handleKindle(url, env, store);
   if (url.pathname === "/app/api/heating")
     return handleHeating(request, env, store, now);
   if (url.pathname === "/app/api/bluetti")
@@ -136,17 +141,19 @@ export async function handleDashboard(request, env, store) {
     }
   }
   if (url.pathname === "/app/api/dashboard" && request.method === "GET") {
+    const data = await getDashboard(
+      store,
+      now,
+      Boolean(env.BATTERY_DB || env.BMS_INGEST_TOKEN),
+      Boolean(env.BMS_INGEST_TOKEN),
+      Boolean(env.BLUETTI_READER_URL && env.BLUETTI_READER_TOKEN),
+      !device && url.searchParams.get("dtek") !== "0",
+      !device && url.searchParams.get("history") !== "0",
+    );
+    if (device) return kindleDashboard(data, env);
     return Response.json(
       {
-        ...(await getDashboard(
-          store,
-          now,
-          Boolean(env.BATTERY_DB || env.BMS_INGEST_TOKEN),
-          Boolean(env.BMS_INGEST_TOKEN),
-          Boolean(env.BLUETTI_READER_URL && env.BLUETTI_READER_TOKEN),
-          url.searchParams.get("dtek") !== "0",
-          url.searchParams.get("history") !== "0",
-        )),
+        ...data,
         bluettiControlEnabled: env.BLUETTI_CONTROL_ENABLED === "true",
         bluettiAutoCutoff: env.BLUETTI_AUTO_CUTOFF === "true",
       },

@@ -22,6 +22,11 @@ function setup(t) {
   const store = {
     setting: async (k) => data.get(k),
     putSetting: async (k, v) => data.set(k, v),
+    claimHeatingRead: async (previous, next) => {
+      if (data.get("heating_read_v1") !== previous) return false;
+      data.set("heating_read_v1", next);
+      return true;
+    },
     claimHeating: async () => !ctx.locked,
     releaseHeating: async () => {
       ctx.released = true;
@@ -59,6 +64,7 @@ function setup(t) {
     }
     return Response.json({ success: true, result });
   });
+  ctx.env = env;
   ctx.call = async (change) =>
     handleHeating(
       new Request(
@@ -146,11 +152,13 @@ test("Tuya demand is distinct from switch, fault and connectivity", async (t) =>
     [{ work_state: "other" }, "Unknown"],
     [{ fault: 1 }, "Fault"],
   ]) {
+    h.now += 300;
     h.dp = dp;
     assert.equal((await (await h.call()).json()).reading.state, state);
   }
   await h.call({ target: 19 });
   assert.deepEqual(h.writes, []);
+  h.now += 300;
   h.offline = true;
   assert.equal((await (await h.call()).json()).offline, true);
 });
@@ -271,4 +279,65 @@ test("manual override, unknown power and command lock never appear as a confirme
   await h.observe();
   assert.equal((await (await h.call()).json()).mode, "Manual");
   assert.equal(h.writes.length, 0);
+});
+for (const profile of ["manual", "grid", "eco"]) {
+  test(
+    "Kindle adjusts only " + profile + " and rejects stale intent",
+    async (t) => {
+      const h = setup(t);
+      if (profile === "eco") {
+        h.grid = 0;
+        h.raw = 180;
+      }
+      if (profile !== "manual") await h.call(auto);
+      const expected = h.raw / 10,
+        command = { profile, expected, step: 0.5 };
+      assert.equal((await h.call({ ...command, step: 1 })).status, 400);
+      const result = await (await h.call(command)).json();
+      assert.equal(result.reading.target, expected + 0.5);
+      assert.equal(result.auto, profile !== "manual");
+      assert.equal(result.comfort, profile === "grid" ? 22.5 : 22);
+      assert.equal(result.eco, profile === "eco" ? 18.5 : 18);
+      assert.equal((await h.call(command)).status, 409);
+      h.grid = 1 - h.grid;
+      if (profile !== "manual")
+        assert.equal(
+          (await h.call({ ...command, expected: expected + 0.5 })).status,
+          409,
+        );
+      assert.equal(h.writes.length, 1);
+    },
+  );
+}
+test("shared thermostat sample, minute opt-in and five minute default", async (t) => {
+  const h = setup(t);
+  const pair = await Promise.all([h.call(), h.call()]);
+  assert.deepEqual(
+    pair.map((r) => r.status),
+    [200, 200],
+  );
+  assert.equal(fetch.mock.calls.length, 2);
+  h.now += 60;
+  assert.equal((await (await h.call()).json()).measuredAt, 1000);
+  assert.equal(fetch.mock.calls.length, 2);
+  h.env.HEATING_POLL_SECONDS = "60";
+  assert.equal((await (await h.call()).json()).measuredAt, 1060);
+  assert.equal(fetch.mock.calls.length, 4);
+  h.now += 59;
+  await h.call();
+  assert.equal(fetch.mock.calls.length, 4);
+  h.now++;
+  await h.call();
+  assert.equal(fetch.mock.calls.length, 6);
+});
+test("writes bypass and invalidate readings for other clients", async (t) => {
+  const h = setup(t);
+  await h.call();
+  h.raw = 215;
+  assert.equal(
+    (await h.call({ profile: "manual", expected: 22, step: 0.5 })).status,
+    409,
+  );
+  assert.equal((await (await h.call()).json()).reading.target, 21.5);
+  assert.deepEqual(h.writes, []);
 });

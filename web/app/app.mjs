@@ -1,4 +1,4 @@
-import { loadHeating } from "./heating-view.mjs";
+import { loadHeating, pollHeating } from "./heating-view.mjs";
 import { renderBluetti } from "./bluetti-view.mjs";
 import { loadBridge, resetBridge } from "./battery-bridge-view.mjs";
 import { loadSchedule, resetSchedule } from "./dtek-schedule-view.mjs";
@@ -251,6 +251,7 @@ window.addEventListener("pageshow", (event) => {
 setInterval(() => {
   if (document.hidden || dashboard.hidden) return;
   void loadDashboard();
+  pollHeating();
   void refreshOutageHistory();
   void loadStatistics();
   void loadSchedule();
