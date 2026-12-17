@@ -149,6 +149,7 @@ export async function handleDashboard(request, env, store) {
       Boolean(env.BLUETTI_READER_URL && env.BLUETTI_READER_TOKEN),
       !device && url.searchParams.get("dtek") !== "0",
       !device && url.searchParams.get("history") !== "0",
+      !device,
     );
     if (device) return kindleDashboard(data, env);
     return Response.json(

@@ -1,3 +1,4 @@
+import { readTuyaDevices } from "./heating-cache.ts";
 import { onPowerObservation } from "./heating.ts";
 import { resolveGridPower } from "./power-verification.mjs";
 import {
@@ -38,13 +39,15 @@ async function statusNotice(store, state, previous, now) {
  * @param {boolean} [batteryConfirmsOutage]
  */
 export async function sample(env, store, now, batteryConfirmsOutage = false) {
-  const tuya = await readOnline(env, store).catch((error) => {
-    console.warn(
-      "Tuya status unavailable",
-      error instanceof Error ? error.name : "",
-    );
-    return null;
-  });
+  const tuya =
+    (await readTuyaDevices(env, store, now).catch(() => null)) ??
+    (await readOnline(env, store).catch((error) => {
+      console.warn(
+        "Tuya status unavailable",
+        error instanceof Error ? error.name : "",
+      );
+      return null;
+    }));
   const state = await resolveGridPower(
     env,
     store,

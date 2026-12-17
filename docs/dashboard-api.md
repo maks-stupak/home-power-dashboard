@@ -138,3 +138,14 @@ The default provider interval is 300 seconds. Set HEATING_POLL_SECONDS to 60
 only after verifying the account budget for all projects. Continuous polling
 at two calls per minute uses 89,280 calls in 31 days before monitoring,
 authentication, retries and commands. Remove the setting to restore the default.
+
+### Shared Tuya polling
+
+The scheduled plug check can read the linked Tuya device list once and share
+the validated thermostat snapshot with the PWA and Kindle. The example
+configuration polls every two minutes. Keep only one regular grid polling
+trigger when upgrading. When the list omits heating demand, a separate shadow
+read supplies that field at most approximately every 15 minutes during normal
+scheduled polling. Temperature and setpoint come from each valid batch.
+Command checks continue to read the thermostat directly. The Kindle dashboard
+skips the rolling 24-hour outage calculation, which its display does not use.

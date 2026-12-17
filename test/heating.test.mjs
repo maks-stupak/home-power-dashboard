@@ -1,11 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { tickHeating, onPowerObservation } from "../src/heating.ts";
+import { readTuyaDevices } from "../src/heating-cache.ts";
 import { handleHeating } from "../src/heating-http.ts";
 
 function setup(t) {
   const data = new Map([
     ["heating_device", "test"],
+    ["tuya_monitor_owner", "owner"],
     [
       "tuya_token",
       JSON.stringify({ token: "token", expires: Date.now() + 600000 }),
@@ -37,7 +39,15 @@ function setup(t) {
   t.mock.method(globalThis, "fetch", async (url, init) => {
     if (ctx.fail) throw Error("offline");
     let result = { category: "wk", is_online: !ctx.offline };
-    if (url.endsWith("/shadow/properties")) {
+    if (ctx.batch && url.endsWith("/users/owner/devices")) {
+      result = ctx.batch;
+    } else if (
+      ctx.batch &&
+      url.endsWith("/shadow/properties?codes=work_state")
+    ) {
+      ctx.demandReads = (ctx.demandReads ?? 0) + 1;
+      result = { properties: [{ code: "work_state", value: "open" }] };
+    } else if (url.endsWith("/shadow/properties")) {
       result = {
         properties: Object.entries({
           child_lock: ctx.childLock ?? false,
@@ -65,6 +75,8 @@ function setup(t) {
     return Response.json({ success: true, result });
   });
   ctx.env = env;
+  ctx.sample = () =>
+    readTuyaDevices({ ...env, TUYA_DEVICE_ID: "plug" }, store, ctx.now);
   ctx.call = async (change) =>
     handleHeating(
       new Request(
@@ -340,4 +352,34 @@ test("writes bypass and invalidate readings for other clients", async (t) => {
   );
   assert.equal((await (await h.call()).json()).reading.target, 21.5);
   assert.deepEqual(h.writes, []);
+});
+
+test("batch publishes fresh temperature and shares demand across dashboard reads", async (t) => {
+  const h = setup(t);
+  const thermostat = {
+    id: "test",
+    category: "wk",
+    online: true,
+    status: Object.entries({
+      temp_set: 220,
+      temp_current: 217,
+      lower_temp: 50,
+      upper_temp: 350,
+      temp_unit_convert: "c",
+      mode: "manual",
+    }).map(([code, value]) => ({ code, value })),
+  };
+  h.batch = [{ id: "plug", online: false }, thermostat];
+  assert.equal(await h.sample(), 0);
+  const first = await (await h.call()).json();
+  assert.equal(first.reading.room, 21.7);
+  assert.equal(first.reading.state, "Heating");
+
+  thermostat.status.find(({ code }) => code === "temp_current").value = 219;
+  h.now += 120;
+  assert.equal(await h.sample(), 0);
+  const second = await (await h.call()).json();
+  assert.equal(second.reading.room, 21.9);
+  assert.equal(second.reading.state, "Heating");
+  assert.equal(h.demandReads, 1);
 });

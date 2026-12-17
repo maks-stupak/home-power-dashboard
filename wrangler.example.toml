@@ -6,7 +6,7 @@ compatibility_date = "2026-12-03"
 directory = "./web"
 
 [triggers]
-crons = ["*/3 * * * *"]
+crons = ["*/2 * * * *"]
 
 [[d1_databases]]
 binding = "DB"

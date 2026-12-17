@@ -220,7 +220,7 @@ PWA. The button requests the opposite of the displayed relay state and checks
 the state reported by Tapo after sending the command.
 
 To enable automatic cut-off, also set `BLUETTI_AUTO_CUTOFF=true` and add
-`"* * * * *"` alongside `"*/3 * * * *"` in the Worker's cron triggers.
+`"* * * * *"` alongside `"*/2 * * * *"` in the Worker's cron triggers.
 The minute trigger samples the charger separately from the existing outage
 monitor. It requests relay off if two readings at least one minute apart show
 less than 10 W with the relay on. A failed reading or an interruption resets
