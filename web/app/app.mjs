@@ -9,7 +9,6 @@ import {
 } from "./outage-history-view.mjs";
 import { renderBattery } from "./battery-view.mjs";
 import {
-  dtekIsStale,
   renderDashboard,
   renderDtek,
   setDtekLoading,
@@ -23,6 +22,7 @@ const feedback = byId("feedback");
 const refresh = byId("refresh");
 const logout = byId("logout");
 const dtekButton = byId("refresh-dtek");
+const dtekPanel = byId("dtek-panel");
 let lastGrid;
 let dashboardRequest;
 let dtekPending = false;
@@ -32,6 +32,7 @@ const kyivDate = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Kyiv" });
 
 function showLogin(message = "") {
   dtekPending = false;
+  dtekPanel.open = false;
   resetSchedule();
   resetBridge();
   hideBatteryPush();
@@ -53,11 +54,12 @@ function loadDashboard() {
 async function requestDashboard() {
   refresh.disabled = true;
   try {
-    const response = await fetch("/app/api/dashboard", { cache: "no-store" });
+    const response = await fetch("/app/api/dashboard?dtek=0", {
+      cache: "no-store",
+    });
     if (response.status === 401) return showLogin();
     if (!response.ok) throw new Error("Dashboard unavailable");
     const data = await response.json();
-    dtekPending = data.dtekPending;
     renderDashboard(data);
     void refreshOutageHistory();
     renderBattery(data.batteryEnabled, data.battery, data.status);
@@ -68,7 +70,6 @@ async function requestDashboard() {
       void initBatteryPush();
       void loadBridge();
     }
-    void loadSchedule();
     feedback.textContent = "";
     login.hidden = true;
     dashboard.hidden = false;
@@ -131,13 +132,9 @@ async function refreshPower() {
   }
 }
 
-async function loadPage({ forceDtek = false } = {}) {
-  const data = await loadDashboard();
-  await Promise.all([
-    loadStatistics(),
-    refreshPower(),
-    refreshDtekOnOpen(data, forceDtek),
-  ]);
+async function loadPage() {
+  await loadDashboard();
+  await Promise.all([loadStatistics(), refreshPower()]);
 }
 
 async function signIn(key) {
@@ -162,24 +159,10 @@ loginForm.addEventListener("submit", (event) => {
 });
 
 let startingDtek = false;
-let lastAutoDtekAttempt = 0;
 let pollingDtek = false;
 
-function refreshDtekOnOpen(data, force = false) {
-  if (!data || dashboard.hidden) return;
-  if (force) return refreshDtek();
-  const now = Date.now();
-  if (
-    data.dtekPending ||
-    !dtekIsStale(data.dtek, data.windowEnd) ||
-    now - lastAutoDtekAttempt < 60_000
-  )
-    return;
-  lastAutoDtekAttempt = now;
-  return refreshDtek();
-}
 async function pollDtek() {
-  if (pollingDtek || dashboard.hidden) return;
+  if (pollingDtek || dashboard.hidden || !dtekPanel.open) return;
   pollingDtek = true;
   try {
     const response = await fetch("/app/api/dtek", { cache: "no-store" });
@@ -196,14 +179,13 @@ async function pollDtek() {
 }
 
 async function refreshDtek() {
-  if (startingDtek || dtekPending) return;
+  if (!dtekPanel.open || startingDtek || dtekPending) return;
   startingDtek = true;
   setDtekLoading(true);
   try {
     const response = await fetch("/app/api/dtek", { method: "POST" });
     if (response.status === 401) return showLogin();
     if (!response.ok) throw new Error("Lookup unavailable");
-    await dashboardRequest;
     if (dashboard.hidden) return;
     dtekPending = true;
     setDtekLoading(true);
@@ -216,15 +198,20 @@ async function refreshDtek() {
 }
 
 async function refreshAll() {
-  await loadPage({ forceDtek: true });
+  await loadPage();
   if (!dashboard.hidden) {
-    void loadSchedule(true);
     void loadHeating();
   }
 }
 
 refresh.addEventListener("click", refreshAll);
 dtekButton.addEventListener("click", refreshDtek);
+dtekPanel.addEventListener("toggle", () => {
+  if (!dtekPanel.open || dashboard.hidden) return;
+  void loadSchedule(true);
+  if (dtekPending) void pollDtek();
+  else void refreshDtek();
+});
 logout.addEventListener("click", async () => {
   try {
     const response = await fetch("/app/api/session", { method: "DELETE" });
@@ -240,7 +227,7 @@ async function resumeDashboard() {
   const data = await loadDashboard();
   if (data && !dashboard.hidden && previousGrid === data.status)
     void loadHeating();
-  await Promise.all([refreshPower(), refreshDtekOnOpen(data)]);
+  await refreshPower();
 }
 document.addEventListener("visibilitychange", () => {
   if (!document.hidden) void resumeDashboard();
@@ -253,7 +240,7 @@ setInterval(() => {
 }, 60_000);
 
 setInterval(() => {
-  if (!document.hidden && dtekPending) void pollDtek();
+  if (!document.hidden && dtekPanel.open && dtekPending) void pollDtek();
 }, 3500);
 
 const install = byId("install");

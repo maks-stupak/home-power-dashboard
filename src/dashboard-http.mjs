@@ -109,6 +109,7 @@ export async function handleDashboard(request, env, store) {
           Boolean(env.BATTERY_DB || env.BMS_INGEST_TOKEN),
           Boolean(env.BMS_INGEST_TOKEN),
           Boolean(env.BLUETTI_READER_URL && env.BLUETTI_READER_TOKEN),
+          url.searchParams.get("dtek") !== "0",
         )),
         bluettiControlEnabled: env.BLUETTI_CONTROL_ENABLED === "true",
         bluettiAutoCutoff: env.BLUETTI_AUTO_CUTOFF === "true",

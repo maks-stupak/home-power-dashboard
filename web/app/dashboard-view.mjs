@@ -35,7 +35,7 @@ const dtekFields = new Map([
   ["Оновлено ДТЕК", "Дата оновлення інформації"],
 ]);
 
-export function dtekIsStale(snapshot, now) {
+function dtekIsStale(snapshot, now) {
   return !snapshot?.checkedAt || now - snapshot.checkedAt >= 300;
 }
 
@@ -158,10 +158,4 @@ export function renderDashboard(data) {
     : "—";
   byId("history-window").textContent =
     `${dateAndTime.format(data.windowStart * 1000)} → ${dateAndTime.format(data.windowEnd * 1000)}`;
-  renderDtek(
-    data.dtek,
-    data.dtekPending,
-    data.dtekRefreshFailed,
-    data.windowEnd,
-  );
 }

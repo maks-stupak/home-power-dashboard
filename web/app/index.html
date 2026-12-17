@@ -168,66 +168,75 @@
         </section>
 
         <section class="card" aria-labelledby="dtek-title">
-          <div class="card-heading">
-            <h2 id="dtek-title">DTEK</h2>
-            <button id="refresh-dtek" class="status-chip" type="button">
-              Refresh DTEK
-            </button>
-          </div>
-          <div id="dtek-summary" aria-live="polite">
-            <div id="dtek-result">
-              <p id="dtek-notice">No DTEK update yet.</p>
-              <p id="dtek-updated" class="muted"></p>
-            </div>
-            <p id="dtek-loader" class="dtek-loader" role="status" hidden>
-              <span class="dtek-spinner" aria-hidden="true"></span>
-              Checking DTEK…
-            </p>
-            <p id="dtek-refresh-status" class="muted" role="status"></p>
-          </div>
-          <details id="dtek-disclosure" class="card-disclosure" hidden>
-            <summary class="card-disclosure-summary">
-              <span class="details-closed">View details</span>
-              <span class="details-open">Hide details</span>
+          <h2 id="dtek-title">DTEK</h2>
+          <details id="dtek-panel" class="card-disclosure">
+            <summary class="card-disclosure-summary dtek-panel-summary">
+              <span class="details-closed">View DTEK info</span>
+              <span class="details-open">Hide DTEK info</span>
             </summary>
-            <p id="dtek-extra" class="muted" hidden></p>
-            <dl id="dtek-details" hidden></dl>
-          </details>
-        </section>
-
-        <section
-          id="dtek-schedule"
-          class="card"
-          aria-labelledby="schedule-title"
-          hidden
-        >
-          <div class="card-heading">
-            <h2 id="schedule-title">Planned outages</h2>
-            <span id="schedule-group" class="status-chip" hidden></span>
-          </div>
-          <div
-            id="schedule-days"
-            class="schedule-days"
-            role="group"
-            aria-label="Schedule date"
-            hidden
-          >
-            <button type="button" data-schedule-day="today" aria-pressed="true">
-              Today
-            </button>
-            <button
-              type="button"
-              data-schedule-day="tomorrow"
-              aria-pressed="false"
+            <div class="card-heading dtek-panel-actions">
+              <button id="refresh-dtek" class="status-chip" type="button">
+                Refresh DTEK
+              </button>
+            </div>
+            <div id="dtek-summary" aria-live="polite">
+              <div id="dtek-result">
+                <p id="dtek-notice">No DTEK update yet.</p>
+                <p id="dtek-updated" class="muted"></p>
+              </div>
+              <p id="dtek-loader" class="dtek-loader" role="status" hidden>
+                <span class="dtek-spinner" aria-hidden="true"></span>
+                Checking DTEK…
+              </p>
+              <p id="dtek-refresh-status" class="muted" role="status"></p>
+            </div>
+            <details id="dtek-disclosure" class="card-disclosure" hidden>
+              <summary class="card-disclosure-summary">
+                <span class="details-closed">View details</span>
+                <span class="details-open">Hide details</span>
+              </summary>
+              <p id="dtek-extra" class="muted" hidden></p>
+              <dl id="dtek-details" hidden></dl>
+            </details>
+            <section
+              id="dtek-schedule"
+              class="dtek-panel-schedule"
+              aria-labelledby="schedule-title"
+              hidden
             >
-              Tomorrow
-            </button>
-          </div>
-          <p id="schedule-message" class="muted" role="status"></p>
-          <ul id="schedule-windows" class="schedule-windows"></ul>
-          <p id="schedule-source" class="muted" hidden>
-            Source: YASNO schedule. Actual outages may differ.
-          </p>
+              <div class="card-heading">
+                <h2 id="schedule-title">Planned outages</h2>
+                <span id="schedule-group" class="status-chip" hidden></span>
+              </div>
+              <div
+                id="schedule-days"
+                class="schedule-days"
+                role="group"
+                aria-label="Schedule date"
+                hidden
+              >
+                <button
+                  type="button"
+                  data-schedule-day="today"
+                  aria-pressed="true"
+                >
+                  Today
+                </button>
+                <button
+                  type="button"
+                  data-schedule-day="tomorrow"
+                  aria-pressed="false"
+                >
+                  Tomorrow
+                </button>
+              </div>
+              <p id="schedule-message" class="muted" role="status"></p>
+              <ul id="schedule-windows" class="schedule-windows"></ul>
+              <p id="schedule-source" class="muted" hidden>
+                Source: YASNO schedule. Actual outages may differ.
+              </p>
+            </section>
+          </details>
         </section>
 
         <section class="card stats" aria-labelledby="daily-statistics-title">

@@ -1229,3 +1229,18 @@ button.status-chip:hover:enabled {
   font-size: 0.85rem;
   margin-top: 0.3rem;
 }
+
+.card-disclosure-summary.dtek-panel-summary {
+  inline-size: 10rem;
+}
+
+.dtek-panel-actions {
+  justify-content: flex-end;
+  margin-block-start: 0.75rem;
+}
+
+.dtek-panel-schedule {
+  margin-block-start: 1rem;
+  padding-block-start: 0.8rem;
+  border-block-start: 1px solid var(--border);
+}

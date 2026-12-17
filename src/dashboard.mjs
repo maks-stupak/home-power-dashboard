@@ -17,6 +17,7 @@ export async function getDashboard(
   batteryEnabled = false,
   bridgeEnabled = false,
   bluettiEnabled = false,
+  includeDtek = true,
 ) {
   const windowStart = now - 86_400;
   const [
@@ -34,9 +35,9 @@ export async function getDashboard(
     store.latest(),
     summarizeOutages(store, windowStart, now),
     recentOutages(store, now),
-    store.setting("dtek_snapshot"),
-    store.setting("dtek_refresh_until"),
-    store.setting("dtek_refresh_failed"),
+    includeDtek ? store.setting("dtek_snapshot") : null,
+    includeDtek ? store.setting("dtek_refresh_until") : null,
+    includeDtek ? store.setting("dtek_refresh_failed") : null,
     batteryEnabled ? store.latestBatterySample() : null,
     latestLivePower(store),
     bridgeEnabled ? store.bridgeLastSeen() : null,
