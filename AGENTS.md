@@ -7,3 +7,4 @@
 - Check the Tuya quota before changing the polling cadence. Use a single poller and a single Telegram delivery method when migrating.
 - Keep credentials in the ignored `.env` and Workers Secrets. Run `npm test` before deploying.
 - Use `.agents/skills/home-power-deployment/SKILL.md` for deployment and cutover checks.
+- Read [the dashboard API reference](docs/dashboard-api.md) before changing API contracts, polling, or cache behavior.

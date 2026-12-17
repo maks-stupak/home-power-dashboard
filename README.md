@@ -47,19 +47,21 @@ If the bot reports that it could not start the lookup, check the Worker's GitHub
 
 ## Installable dashboard
 
+See the [dashboard API reference](docs/dashboard-api.md) for client contracts and polling.
+
 Open `/app/` on the Worker's HTTPS origin and unlock it with the configured access key. For a first-use link, append `#key=<access-key>`. The app clears the fragment after reading it and uses an HTTP-only session cookie. Use the browser's home screen or install action to install the dashboard.
 
 The dashboard shares the Worker and D1 database with Telegram. The API exposes current power status, a rolling 24-hour outage summary, and outage history grouped by Kyiv date. Planned outages are visible on the main page. Open **View DTEK info** to request the address lookup. Close and reopen the panel to request another lookup. GitHub Actions posts DTEK results to a separate authenticated endpoint. A failed refresh leaves the last successful response visible with its check time. Dashboard refreshes use headless Chrome on the third attempt if the direct HTTP requests fail. Telegram requests continue to use direct HTTP. The service worker caches only the app shell. The PWA loads detailed outage history when opened and checks its first page every 10 minutes while visible. Daily statistics and planned outages use a shared 15-minute server cache. For a frequently polled dashboard, use `/app/api/dashboard?dtek=0&history=0` to skip the address notice and detailed outage list.
 
 Opening the dashboard, returning to it, or pressing Refresh can request a fresh
 Tuya observation. The Worker shares a one-minute cooldown and a 60-check daily
-budget across dashboard sessions. The result updates the current status only.
-Scheduled polling remains responsible for the outage history and Telegram
+budget across dashboard sessions. The result updates the live status and can publish a verified restoration.
+Scheduled polling records outage history and delivers Telegram
 notifications. A failed live check leaves the latest saved observation visible.
 
 Set `PWA_ACCESS_KEY` and `DTEK_RESULT_SECRET` to independently generated random secrets in the Worker. Add the same `DTEK_RESULT_SECRET` as a GitHub Actions secret and set the repository variable `DTEK_RESULT_URL` to the full Worker URL ending in `/app/api/dtek-result`. Include the `[assets]` section from `wrangler.example.toml` in your deployment configuration.
 
-Daily statistics use calendar days in `Europe/Kyiv`. The 3-, 7-, and 30-day averages include only completed calendar days with full measurement coverage. The calendar offers dates with data, including partial days and today's readings so far. An outage crossing midnight contributes to both days.
+Daily statistics use calendar days in `Europe/Kyiv`. The 3-, 7-, and 30-day averages include only completed calendar days with enough measurement coverage. Small gaps are left out of the measured totals. The calendar offers dates with data, including partial days and today's readings so far. An outage crossing midnight contributes to both days.
 
 ## Local development
 
