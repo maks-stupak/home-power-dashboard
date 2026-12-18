@@ -1235,6 +1235,7 @@ button.status-chip:hover:enabled {
 }
 
 .climate-rooms {
+  margin-top: 0.85rem;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
   gap: 0.75rem;
@@ -1249,9 +1250,10 @@ button.status-chip:hover:enabled {
   margin: 0;
 }
 .climate-metrics {
-  display: flex;
-  justify-content: space-between;
-  gap: 0.5rem;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+  margin: 0.85rem 0;
 }
 .climate-metrics dt,
 .climate-room p {
@@ -1260,4 +1262,11 @@ button.status-chip:hover:enabled {
 .climate-metrics dd {
   margin: 0.2rem 0 0;
   font-weight: 700;
+  font-size: clamp(1.3rem, 5vw, 1.8rem);
+  white-space: nowrap;
+}
+.climate-room .climate-battery {
+  margin-top: 0.4rem;
+  font-size: 0.75rem;
+  opacity: 0.8;
 }
