@@ -54,3 +54,8 @@ class ClimateAdvertisements {
   };
   std::map<std::string, Packet> packets_;
 };
+
+inline ClimateAdvertisements &climate_advertisements() {
+  static ClimateAdvertisements packets;
+  return packets;
+}
