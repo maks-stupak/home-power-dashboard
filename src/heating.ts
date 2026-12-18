@@ -1,4 +1,4 @@
-import { currentDemand } from "./heating-events.ts";
+import { readDemandFeed } from "./heating-events.ts";
 import type { Env, Store } from "./types.d.ts";
 import { gridStatus } from "./grid-status.mjs";
 import { latestLivePower } from "./live-power.mjs";
@@ -159,13 +159,14 @@ async function readHeating(
     (!settings.auto || grid !== null)
   )
     queue(settings);
-  const demand =
+  const feed =
     env.TUYA_HEATING_EVENTS &&
     sample.reading &&
     sample.reading.state !== "Fault" &&
     sample.reading.state !== "Off"
-      ? await currentDemand(store, Date.now())
+      ? await readDemandFeed(store, Date.now())
       : undefined;
+  const demand = feed?.demand;
   const event =
     demand && demand.at >= (sample.demandAt ?? 0) * 1000 ? demand : undefined;
   const reading =
@@ -175,6 +176,7 @@ async function readHeating(
   return {
     ...syncSnapshot(settings, grid, reading, sample.offline),
     demandEventAt: event?.at,
+    demandFeedAt: feed?.seen,
     measuredAt: sample.at,
   };
 }

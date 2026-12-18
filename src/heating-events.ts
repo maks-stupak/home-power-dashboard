@@ -48,10 +48,14 @@ function fromBase64(raw: string) {
   return Uint8Array.from(atob(raw), (c) => c.charCodeAt(0));
 }
 
-export async function currentDemand(store: Store, now: number) {
+export async function readDemandFeed(store: Store, now: number) {
   const raw = await store.setting(key);
   const data: { seen?: number; demand?: Demand } = raw ? JSON.parse(raw) : {};
-  if (data.seen !== undefined && now - data.seen <= 120_000) return data.demand;
+  if (data.seen !== undefined && now - data.seen <= 120_000) return data;
+}
+
+export async function currentDemand(store: Store, now: number) {
+  return (await readDemandFeed(store, now))?.demand;
 }
 
 export async function pollHeatingEvents(env: Env, store: Store) {

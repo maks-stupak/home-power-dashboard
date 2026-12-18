@@ -63,18 +63,20 @@ const worker = {
               console.warn("Bluetti monitoring failed", error?.name);
             })
         : undefined;
-    await Promise.all([
-      minuteTick ? undefined : sample(env, store, now),
-      bluetti,
+    const heatingEvents =
       minuteTick && env.TUYA_HEATING_EVENTS
         ? pollHeatingEvents(env, store).catch((error) =>
             console.warn("Tuya heating event poll failed", error?.message),
           )
-        : undefined,
+        : undefined;
+    await Promise.all([
+      minuteTick ? undefined : sample(env, store, now),
+      bluetti,
     ]);
     await tickHeating(env, store, now).catch(() =>
       console.warn("Heating sync failed"),
     );
+    await heatingEvents;
   },
 
   fetch(request, env, ctx) {
