@@ -26,7 +26,6 @@ export function renderClimate(rooms) {
           "Humidity",
           room.humidity == null ? "—" : room.humidity.toFixed(0) + "%",
         ],
-        ["Battery", room.battery == null ? "—" : room.battery + "%"],
       ]) {
         const metric = element("div");
         metric.append(element("dt", label, "muted"), element("dd", value));
@@ -38,6 +37,11 @@ export function renderClimate(rooms) {
         element("h3", room.label),
         metrics,
         element("p", room.status + timestamp, "muted"),
+        element(
+          "p",
+          "Battery · " + (room.battery == null ? "—" : room.battery + "%"),
+          "climate-battery muted",
+        ),
       );
       return card;
     }),
