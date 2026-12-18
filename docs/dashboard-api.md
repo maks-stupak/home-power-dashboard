@@ -149,3 +149,14 @@ read supplies that field at most approximately every 15 minutes during normal
 scheduled polling. Temperature and setpoint come from each valid batch.
 Command checks continue to read the thermostat directly. The Kindle dashboard
 skips the rolling 24-hour outage calculation, which its display does not use.
+
+### Tuya heating events
+
+Set `TUYA_HEATING_EVENTS=event` after enabling an AES-GCM Tuya Message
+Service subscription for thermostat property reports in Central Europe.
+The minute trigger drains queued events over TLS. The shared heating endpoint
+uses the latest `work_state` report while the consumer is reachable and
+returns its provider timestamp as `demandEventAt` in Unix milliseconds.
+Direct confirmations and thermostat fault or off readings take precedence.
+The periodic shadow read remains available when the queue has no usable state.
+Use `event-test` only with the matching test device and rules in Tuya.

@@ -1,3 +1,4 @@
+import { currentDemand } from "./heating-events.ts";
 import { tuyaRequest } from "./tuya.mjs";
 import type { Env, Store } from "./types.d.ts";
 import {
@@ -8,8 +9,13 @@ import {
 } from "./tuya-thermostat.ts";
 
 const key = "heating_read_v1";
-type Sample = { at: number; reading?: Reading; offline: boolean };
-type Entry = Partial<Sample> & { until?: number; demandAt?: number };
+type Sample = {
+  at: number;
+  reading?: Reading;
+  offline: boolean;
+  demandAt?: number;
+};
+type Entry = Partial<Sample> & { until?: number };
 
 export async function invalidateReading(store: Store) {
   await store.putSetting(key, "{}");
@@ -30,14 +36,19 @@ export async function sharedReading(
       entry = {};
     }
     if (entry.at !== undefined && now >= entry.at && now - entry.at < ttl)
-      return { at: entry.at, reading: entry.reading, offline: !!entry.offline };
+      return {
+        at: entry.at,
+        reading: entry.reading,
+        offline: !!entry.offline,
+        demandAt: entry.demandAt,
+      };
     if (!entry.until || entry.until <= Date.now()) {
       const lease = JSON.stringify({
         until: Date.now() + 30000,
         id: crypto.randomUUID(),
       });
       if (await store.claimHeatingRead(raw, lease)) {
-        const sample: Sample = { at: now, offline: false };
+        const sample: Sample = { at: now, offline: false, demandAt: now };
         try {
           sample.reading = await (await thermostat(env, store)).read();
         } catch (error) {
@@ -116,7 +127,8 @@ export async function readTuyaDevices(
       if (
         sample.reading &&
         sample.reading.state === "Unknown" &&
-        now - (entry.demandAt ?? -900) >= 900
+        now - (entry.demandAt ?? -900) >= 900 &&
+        !(env.TUYA_HEATING_EVENTS && (await currentDemand(store, Date.now())))
       ) {
         const reading = sample.reading;
         const { properties } = await tuyaRequest(

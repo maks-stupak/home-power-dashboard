@@ -1,3 +1,4 @@
+import { pollHeatingEvents } from "./heating-events.ts";
 import { receiveClimate } from "./indoor-climate.ts";
 import { tickHeating } from "./heating.ts";
 import { monitorBluetti } from "./bluetti.mjs";
@@ -65,6 +66,11 @@ const worker = {
     await Promise.all([
       minuteTick ? undefined : sample(env, store, now),
       bluetti,
+      minuteTick && env.TUYA_HEATING_EVENTS
+        ? pollHeatingEvents(env, store).catch((error) =>
+            console.warn("Tuya heating event poll failed", error?.message),
+          )
+        : undefined,
     ]);
     await tickHeating(env, store, now).catch(() =>
       console.warn("Heating sync failed"),

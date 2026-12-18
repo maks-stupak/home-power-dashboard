@@ -98,6 +98,7 @@ export interface Store {
 
 export interface Env {
   CLIMATE_SENSORS?: string;
+  TUYA_HEATING_EVENTS?: string;
   CLIMATE_INGEST_TOKEN?: string;
   HEATING_POLL_SECONDS?: string;
   KINDLE_TOKEN_SHA256?: string;
