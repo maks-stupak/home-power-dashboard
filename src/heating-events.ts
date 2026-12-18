@@ -84,7 +84,7 @@ export async function pollHeatingEvents(env: Env, store: Store) {
   const timer = setTimeout(() => timeout.abort(), 8_000);
   const response = await fetch(endpoint, {
     headers: { upgrade: "websocket", username: user, password },
-    redirect: "error",
+    redirect: "manual",
     signal: timeout.signal,
   }).finally(() => clearTimeout(timer));
   const socket = response.webSocket;
