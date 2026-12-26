@@ -15,6 +15,10 @@ test("router loss stays unknown and reconnecting online clears the candidate", a
       pending = value;
     },
     bridgeLastSeen: async () => heartbeat,
+    latestBatteryCurrents: async () => [
+      { measuredAt: heartbeat * 1000, currentAmps: -1 },
+      { measuredAt: (heartbeat - 30) * 1000, currentAmps: -1 },
+    ],
     latestKnownBefore: async () => ({ state: 1, ts: 900 }),
   };
 
@@ -34,6 +38,10 @@ test("an offline result needs another result and a newer ESP32 heartbeat", async
       pending = value;
     },
     bridgeLastSeen: async () => heartbeat,
+    latestBatteryCurrents: async () => [
+      { measuredAt: heartbeat * 1000, currentAmps: -1 },
+      { measuredAt: (heartbeat - 30) * 1000, currentAmps: -1 },
+    ],
     latestKnownBefore: async () => ({ state: 1, ts: 900 }),
   };
   assert.equal(await verifyPowerState(store, 0, 1000, true), null);
@@ -105,4 +113,32 @@ test("recent Tapo loss uses the bounded Tuya check only when it can confirm a tr
   heartbeat = 900;
   assert.equal(await claimTapoLossConfirmation(env, store, 1020), false);
   assert.equal(claims, 2);
+});
+
+test("a live bridge and cloud loss cannot start or extend an outage while the battery is idle", async () => {
+  let pending = "1000";
+  let currents = [0, 0];
+  const store = {
+    setting: async () => pending,
+    putSetting: async (_, value) => {
+      pending = value;
+    },
+    bridgeLastSeen: async () => 1030,
+    latestBatteryCurrents: async () =>
+      currents.map((currentAmps, i) => ({
+        currentAmps,
+        measuredAt: (1030 - i * 30) * 1000,
+      })),
+    latestKnownBefore: async () => ({ state: 0, ts: 990 }),
+  };
+  assert.equal(await verifyPowerState(store, 0, 1040, true), null);
+  assert.equal(pending, "0");
+  currents = [-1, 0];
+  assert.equal(await verifyPowerState(store, 0, 1040, true, true), null);
+  currents = [1, 1];
+  assert.equal(await verifyPowerState(store, 0, 1040, true), 1);
+  currents = [-1, -1];
+  assert.equal(await verifyPowerState(store, 0, 1040, true), 0);
+  currents = [];
+  assert.equal(await verifyPowerState(store, 0, 1040, true), null);
 });

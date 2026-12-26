@@ -43,6 +43,30 @@ export async function verifyPowerState(
     return null;
   }
 
+  // The bridge can reconnect before the plugs do. Require fresh, distinct
+  // battery samples before treating cloud unavailability as a grid change.
+  const [latest, earlier] = await store.latestBatteryCurrents(
+    now * 1000 - 90000,
+  );
+  if (
+    !latest ||
+    !earlier ||
+    latest.measuredAt <= earlier.measuredAt ||
+    latest.measuredAt > now * 1000 + 5000 ||
+    latest.measuredAt < now * 1000 - 50000 ||
+    earlier.measuredAt < now * 1000 - 90000
+  ) {
+    if (pending) await store.putSetting(pendingKey, "0");
+    return null;
+  }
+  if (latest.currentAmps >= 0.5 && earlier.currentAmps >= 0.5) {
+    if (pending) await store.putSetting(pendingKey, "0");
+    return 1;
+  }
+  if (!(latest.currentAmps <= -0.5 && earlier.currentAmps <= -0.5)) {
+    if (pending) await store.putSetting(pendingKey, "0");
+    return null;
+  }
   const previous = await store.latestKnownBefore(now);
   if (
     batteryConfirmsOutage ||
