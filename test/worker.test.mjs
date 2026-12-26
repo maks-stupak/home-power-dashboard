@@ -411,3 +411,71 @@ test("live confirmation closes a recorded outage and delivers a single restorati
   assert.equal((await refreshLivePower(env, store, now + 60)).status, 204);
   assert.equal(sent.length, 1);
 });
+test("plug connectivity warnings use existing polls and never split power history", async (context) => {
+  const DB = sqliteBinding();
+  context.after(() => DB.sqlite.close());
+  const env = {
+    DB,
+    TELEGRAM_CHAT_ID: "42",
+    TELEGRAM_TOKEN: "test-token",
+    TUYA_CLIENT_ID: "test-id",
+    TUYA_CLIENT_SECRET: "test-secret",
+    TUYA_DEVICE_ID: "test-device",
+    TAPO_GRID_SOURCE_ENABLED: "true",
+    BLUETTI_READER_URL: "https://reader.example.com",
+    BLUETTI_READER_TOKEN: "test",
+  };
+  const sent = [];
+  let online = false;
+  let tapo = true;
+  let polls = 0;
+  context.mock.method(globalThis, "fetch", async (url, options) => {
+    if (url.includes("/token?"))
+      return Response.json({
+        success: true,
+        result: { access_token: "test", expire_time: 3600 },
+      });
+    if (url.startsWith("https://openapi.tuyaeu.com/")) {
+      polls++;
+      return Response.json({ success: true, result: { is_online: online } });
+    }
+    if (url.includes("reader.example.com"))
+      return Response.json({ online: tapo, watts: 0 });
+    assert.match(url, /api\.telegram\.org/);
+    sent.push(JSON.parse(options.body).text);
+    return Response.json({ ok: true });
+  });
+  const now = Date.parse("2026-12-03T10:00:00Z");
+  const tick = (minute) =>
+    worker.scheduled({ scheduledTime: now + minute * 60000 }, env);
+  await tick(0);
+  online = null;
+  await tick(3);
+  online = false;
+  await tick(6);
+  await tick(9);
+  assert.deepEqual(sent, []);
+  await tick(12);
+  await tick(15);
+  assert.equal(sent.length, 1);
+  assert.match(sent[0], /Tuya plug offline.*12:06/);
+  assert.equal(polls, 6);
+  online = true;
+  await tick(18);
+  await tick(21);
+  assert.equal(sent.length, 2);
+  assert.match(sent[1], /Tuya plug back online/);
+  assert.equal(
+    DB.sqlite.prepare("SELECT COUNT(*) AS n FROM samples WHERE state = 0").get()
+      .n,
+    0,
+  );
+  online = false;
+  tapo = false;
+  for (const minute of [24, 27, 30]) await tick(minute);
+  online = true;
+  await tick(33);
+  assert.equal(sent.length, 4);
+  assert.match(sent[2], /Power outage/);
+  assert.match(sent[3], /Power restored/);
+});

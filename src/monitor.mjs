@@ -1,5 +1,6 @@
 import { readTuyaDevices } from "./heating-cache.ts";
 import { onPowerObservation } from "./heating.ts";
+import { updatePlugLink } from "./plug-link.mjs";
 import { resolveGridPower } from "./power-verification.mjs";
 import {
   dailySummaryEnd,
@@ -59,6 +60,9 @@ export async function sample(env, store, now, batteryConfirmsOutage = false) {
   const notice = await statusNotice(store, state, previous, now);
   const { chatId, includeLegacy } = await powerNotificationTarget(env, store);
   await store.recordSample(now, state, notice, chatId);
+  await updatePlugLink(store, now, tuya, state, chatId, Boolean(notice)).catch(
+    () => console.warn("Tuya link tracking failed"),
+  );
   const changed = state !== null && previous?.state !== state;
   const summaryEnd = dailySummaryEnd(now);
   if (summaryEnd !== null) {

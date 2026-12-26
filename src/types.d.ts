@@ -83,6 +83,13 @@ export interface Store {
     notice: string | null,
     chatId: string,
   ): Promise<unknown>;
+  savePlugLink(
+    previous: string | undefined,
+    next: string,
+    timestamp: number,
+    message: string | null,
+    chatId: string,
+  ): Promise<unknown>;
   queueReport(
     date: string,
     timestamp: number,

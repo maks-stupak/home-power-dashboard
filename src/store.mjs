@@ -286,6 +286,36 @@ export function createStore(db, batteryDb = db) {
       return db.batch(writes);
     },
 
+    savePlugLink(previous, next, timestamp, message, chatId) {
+      // Only the poll that still owns the previous snapshot can enqueue a transition.
+      const writes = [];
+      if (message) {
+        writes.push(
+          db
+            .prepare(
+              `INSERT OR IGNORE INTO outbox (id, ts, message, chat_id)
+           SELECT ?, ?, ?, ? WHERE (SELECT value FROM settings WHERE name = 'tuya_link') IS ?`,
+            )
+            .bind(
+              `link:${timestamp}:${chatId}`,
+              timestamp,
+              message,
+              chatId,
+              previous ?? null,
+            ),
+        );
+      }
+      writes.push(
+        db
+          .prepare(
+            `INSERT OR REPLACE INTO settings (name, value)
+         SELECT 'tuya_link', ? WHERE (SELECT value FROM settings WHERE name = 'tuya_link') IS ?`,
+          )
+          .bind(next, previous ?? null),
+      );
+      return db.batch(writes);
+    },
+
     queueReport(date, timestamp, message, chatId) {
       return db.batch([
         enqueue(`report:${date}`, timestamp, message, chatId),

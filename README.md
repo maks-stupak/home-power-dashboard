@@ -6,7 +6,8 @@ A Cloudflare Worker checks Tuya every three minutes and stores readings in D1. K
 
 ## Features
 
-- Telegram alerts when the plug goes offline and comes back online, plus a 24-hour summary at 22:00 Kyiv time.
+- Telegram power outage and restoration alerts, plus a 24-hour summary at 22:00 Kyiv time.
+- If Tuya keeps reporting the plug offline for six minutes without a confirmed outage, the bot sends one connection warning and a recovery when Tuya reports it online again. An API error interrupts a pending warning. These alerts reuse normal checks and do not create outage records.
 - Installable dashboard with current outage duration, recent outages, daily history, and 3-, 7-, and 30-day averages.
 - Planned DTEK outage windows for today and tomorrow in Dnipro, sourced from YASNO.
 - On-demand DTEK address lookup through GitHub Actions. The PWA and Telegram show the reason, start time, and restoration estimate when published.
