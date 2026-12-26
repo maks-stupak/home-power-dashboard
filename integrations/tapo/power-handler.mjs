@@ -44,6 +44,25 @@ export function createPowerHandler({
         { headers: { "Cache-Control": "no-store" } },
       );
     } catch (error) {
+      if (request.method === "GET") {
+        const detail = error?.message;
+        const reason =
+          /^Tapo (HTTP \d{3}|API (-?\d+|rejected)|session refresh rejected|session HTTP \d{3} API (-?\d+|unknown))$/.test(
+            detail,
+          )
+            ? detail
+            : ["TimeoutError", "SyntaxError", "AbortError"].includes(
+                  error?.name,
+                )
+              ? error.name
+              : "unavailable";
+        console.warn(
+          request.url.includes("grid=1")
+            ? "Grid read failed"
+            : "Power read failed",
+          reason,
+        );
+      }
       if (request.method === "POST") {
         const detail = error?.message;
         console.warn(

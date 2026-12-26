@@ -142,3 +142,20 @@ test("a live bridge and cloud loss cannot start or extend an outage while the ba
   currents = [];
   assert.equal(await verifyPowerState(store, 0, 1040, true), null);
 });
+
+test("a separately deployed BMS bridge protects the dashboard Worker even without the ingest secret", async () => {
+  const store = {
+    setting: async () => undefined,
+    bridgeLastSeen: async () => 1000,
+    latestBatteryCurrents: async () => [
+      { currentAmps: 0, measuredAt: 1000000 },
+      { currentAmps: 0, measuredAt: 970000 },
+    ],
+    latestKnownBefore: async () => ({ state: 0, ts: 900 }),
+  };
+  assert.equal(
+    await resolveGridPower({ BATTERY_DB: {} }, store, 0, 1000),
+    null,
+  );
+  assert.equal(await resolveGridPower({ BATTERY_DB: {} }, store, 1, 1000), 1);
+});

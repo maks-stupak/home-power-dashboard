@@ -20,7 +20,7 @@ import {
 import { sharedReading, invalidateReading } from "./heating-cache.ts";
 const key = "heating";
 async function power(env: Env, store: Store, now: number) {
-  const bridge = Boolean(env.BMS_INGEST_TOKEN);
+  const bridge = Boolean(env.BATTERY_DB || env.BMS_INGEST_TOKEN);
   const [latest, live, heartbeat] = await Promise.all([
     store.latest(),
     latestLivePower(store),

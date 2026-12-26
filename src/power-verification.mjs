@@ -117,7 +117,7 @@ export async function resolveGridPower(
   now,
   batteryConfirmsOutage = false,
 ) {
-  const useBridge = Boolean(env.BMS_INGEST_TOKEN);
+  const useBridge = Boolean(env.BATTERY_DB || env.BMS_INGEST_TOKEN);
   if (tuya === 1 || (await tapoConfirmsGrid(env)))
     return verifyPowerState(store, 1, now, useBridge);
   return tuya === 0
@@ -133,7 +133,7 @@ export async function resolveGridPower(
 export async function claimTapoLossConfirmation(env, store, now) {
   if (
     env.TAPO_GRID_SOURCE_ENABLED !== "true" ||
-    !env.BMS_INGEST_TOKEN ||
+    (!env.BATTERY_DB && !env.BMS_INGEST_TOKEN) ||
     Math.floor(now / 60) % 3 === 0
   )
     return false;

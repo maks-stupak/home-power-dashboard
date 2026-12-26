@@ -55,7 +55,7 @@ const worker = {
                 store,
                 1,
                 now,
-                Boolean(env.BMS_INGEST_TOKEN),
+                Boolean(env.BATTERY_DB || env.BMS_INGEST_TOKEN),
               );
               await publishPowerRestored(env, store, now);
             })

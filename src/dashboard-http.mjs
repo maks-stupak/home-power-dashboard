@@ -150,7 +150,7 @@ export async function handleDashboard(request, env, store) {
       store,
       now,
       Boolean(env.BATTERY_DB || env.BMS_INGEST_TOKEN),
-      Boolean(env.BMS_INGEST_TOKEN),
+      Boolean(env.BATTERY_DB || env.BMS_INGEST_TOKEN),
       Boolean(env.BLUETTI_READER_URL && env.BLUETTI_READER_TOKEN),
       !device && url.searchParams.get("dtek") !== "0",
       !device && url.searchParams.get("history") !== "0",

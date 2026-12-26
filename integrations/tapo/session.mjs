@@ -70,7 +70,14 @@ export function refreshTapoSession({
             typeof token !== "string" ||
             !token
           ) {
-            throw new Error("Tapo session refresh rejected");
+            throw new Error(
+              "Tapo session HTTP " +
+                response.statusCode +
+                " API " +
+                (/^-?\d+$/.test(String(payload.error_code))
+                  ? payload.error_code
+                  : "unknown"),
+            );
           }
           resolve({ token, refreshToken: nextRefreshToken || refreshToken });
         } catch (error) {
