@@ -70,15 +70,17 @@ test("outage history pages group three Kyiv dates and preserve midnight crossing
   assert.equal(second.nextCursor, null);
 });
 
-test("current outage and history agree across a missed poll at a page boundary", async () => {
+test("current outage and history agree across multiple unknown polls at a page boundary", async () => {
   const start = Date.parse("2026-12-11T08:21:00Z") / 1000;
-  const rows = Array.from({ length: 513 }, (_, index) => ({
+  const rows = Array.from({ length: 517 }, (_, index) => ({
     ts: start + index * 180,
-    state: index === 1 ? null : 0,
+    state: index >= 2 && index <= 7 ? null : 0,
   }));
   const store = {
     samplesBefore: async (before, limit) =>
       rows.filter(({ ts }) => ts < before).slice(-limit),
+    samplesBetween: async (from, to) =>
+      rows.filter(({ ts }) => ts >= from && ts <= to),
   };
   const end = rows.at(-1).ts + 60;
 

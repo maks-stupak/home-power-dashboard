@@ -87,6 +87,15 @@ signals to corroborate them when configured. A provider failure or a stale
 home connection can leave the grid state uncertain. Grid decisions and
 Telegram delivery live in the Worker.
 
+Tuya connectivity warnings require six minutes of confirmed grid availability
+with the plug offline; unknown grid observations do not advance the warning.
+For historical reporting only, a run of unknown observations is inferred as
+offline when it is bracketed by confirmed offline samples at most 30 minutes
+apart and no adjacent polls are more than six minutes apart. Confirmed
+restorations, longer gaps, and gaps without a later offline confirmation remain
+separate. Telegram and dashboard history use the same inference, without
+rewriting D1 samples or changing live grid status.
+
 `POST /app/api/power/refresh` can request a live observation. It shares a
 one-minute cooldown and a 60-check daily budget (UTC) across dashboard
 sessions. A `204` can mean the budget or cooldown skipped the check. Read

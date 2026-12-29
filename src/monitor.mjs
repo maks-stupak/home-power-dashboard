@@ -2,14 +2,8 @@ import { readTuyaDevices } from "./heating-cache.ts";
 import { onPowerObservation } from "./heating.ts";
 import { updatePlugLink } from "./plug-link.mjs";
 import { resolveGridPower } from "./power-verification.mjs";
-import {
-  dailySummaryEnd,
-  duration,
-  localDate,
-  localTime,
-  MAX_GAP,
-} from "./domain.mjs";
-import { currentOutageSince, report } from "./report.mjs";
+import { dailySummaryEnd, duration, localDate, localTime } from "./domain.mjs";
+import { outageEndingAt, report } from "./report.mjs";
 import { send } from "./telegram.mjs";
 import { readOnline } from "./tuya.mjs";
 
@@ -24,10 +18,7 @@ async function statusNotice(store, state, previous, now) {
 
   const time = localTime.format(now * 1000);
   if (state === 0) return `🔴 <b>Power outage</b> · ${time}`;
-  const since =
-    now - previous.ts <= MAX_GAP
-      ? await currentOutageSince(store, previous.ts)
-      : null;
+  const since = await outageEndingAt(store, now);
   const offline =
     since === null ? "" : ` · Offline for ${duration(now - since)}`;
   return `🟢 <b>Power restored</b> · ${time}${offline}`;

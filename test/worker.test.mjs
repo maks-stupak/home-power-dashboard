@@ -6,6 +6,9 @@ import worker from "../src/index.mjs";
 import { refreshLivePower } from "../src/live-power.mjs";
 import { createStore } from "../src/store.mjs";
 import { recentOutages, report, summarizeOutages } from "../src/report.mjs";
+import { dailyStatistics } from "../src/daily-statistics.mjs";
+import { updatePlugLink } from "../src/plug-link.mjs";
+import { publishPowerRestored } from "../src/monitor.mjs";
 
 function sqliteBinding() {
   const sqlite = new DatabaseSync(":memory:");
@@ -131,10 +134,7 @@ test("cron records transitions and webhook only replies to the configured privat
   assert.equal(sent.length, 5);
   online = true;
   await worker.scheduled({ scheduledTime: now + 540_000 }, env);
-  assert.equal(
-    sent.at(-1).text,
-    "🟢 <b>Power restored</b> · 12:09 · Offline for 6 min",
-  );
+  assert.equal(sent.at(-1).text, "🟢 <b>Power restored</b> · 12:09");
 
   online = false;
   await worker.scheduled({ scheduledTime: now + 720_000 }, env);
@@ -148,7 +148,7 @@ test("cron records transitions and webhook only replies to the configured privat
   await worker.scheduled({ scheduledTime: now + 1_440_000 }, env);
   assert.equal(
     sent.at(-1).text,
-    "🟢 <b>Power restored</b> · 12:24 · Offline for 3 min",
+    "🟢 <b>Power restored</b> · 12:24 · Offline for 12 min",
   );
 
   const beforeSummary = Date.parse("2026-12-03T19:57:00Z");
@@ -478,4 +478,68 @@ test("plug connectivity warnings use existing polls and never split power histor
   assert.equal(sent.length, 4);
   assert.match(sent[2], /Power outage/);
   assert.match(sent[3], /Power restored/);
+});
+
+test("an outage remains continuous despite an 18-minute monitoring gap", async (context) => {
+  const DB = sqliteBinding();
+  context.after(() => DB.sqlite.close());
+  const store = createStore(DB);
+  const env = { TELEGRAM_CHAT_ID: "42", TELEGRAM_TOKEN: "test" };
+  const sent = [];
+  context.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.match(url, /api\.telegram\.org/);
+    sent.push(JSON.parse(options.body).text);
+    return Response.json({ ok: true });
+  });
+  const ts = (time) => Date.parse(`2026-12-03T${time}:00+02:00`) / 1000;
+  const start = ts("08:00");
+  const end = ts("11:46");
+  for (let now = start; now < end; now += 120) {
+    const state = now >= ts("10:56") && now < ts("11:14") ? null : 0;
+    await store.recordSample(now, state, null, "42");
+    await updatePlugLink(store, now, 0, state, "42", false);
+  }
+
+  await publishPowerRestored(env, store, end, false);
+  assert.deepEqual(sent, [
+    "🟢 <b>Power restored</b> · 11:46 · Offline for 3 h 46 min",
+  ]);
+  assert.deepEqual(await summarizeOutages(store, start, end), {
+    hasData: true,
+    offlineSeconds: 226 * 60,
+    intervals: [{ from: start, to: end }],
+  });
+  assert.deepEqual(await recentOutages(store, end), [{ from: start, to: end }]);
+  const day = (await dailyStatistics(store, end)).days.at(-1);
+  assert.equal(day.offlineSeconds, 226 * 60);
+  assert.deepEqual(day.intervals, [{ from: start, to: end }]);
+  assert.match(await report(store, end), /3 h 46 min across 1 interval\b/);
+  // Inference does not overwrite observations in D1.
+  assert.equal(
+    DB.sqlite
+      .prepare("SELECT COUNT(*) AS n FROM samples WHERE state IS NULL")
+      .get().n,
+    9,
+  );
+});
+
+test("Tuya warnings require six minutes of confirmed grid power, not an unknown state", async (context) => {
+  const DB = sqliteBinding();
+  context.after(() => DB.sqlite.close());
+  const store = createStore(DB);
+  const start = Date.parse("2026-12-03T10:00:00Z") / 1000;
+  const poll = (minute, grid) =>
+    updatePlugLink(store, start + minute * 60, 0, grid, "42", false);
+  for (const minute of [0, 2, 4, 6]) await poll(minute, null);
+  assert.equal((await store.pendingMessages("42", true)).length, 0);
+  await poll(8, 1);
+  await poll(10, 1);
+  await poll(12, null);
+  for (const minute of [14, 16, 18]) await poll(minute, 1);
+  assert.equal((await store.pendingMessages("42", true)).length, 0);
+  await poll(20, 1);
+  const messages = await store.pendingMessages("42", true);
+  assert.equal(messages.length, 1);
+  assert.match(messages[0].message, /Tuya plug offline.*12:14/);
+  assert.match(messages[0].message, /Power is available/);
 });

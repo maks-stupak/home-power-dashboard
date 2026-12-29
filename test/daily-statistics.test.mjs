@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { dailyStatistics } from "../src/daily-statistics.mjs";
+import {
+  resolvePowerSampleGaps,
+  MAX_OUTAGE_GAP,
+} from "../src/power-samples.mjs";
 
 const seconds = (date) => Date.parse(date) / 1000;
 const storeFor = (rows) => ({
@@ -67,7 +71,7 @@ test("day details include today and keep the full 30-day completed comparison wi
   );
 });
 
-test("daily statistics fill one missed poll only between matching readings", async () => {
+test("daily statistics fill bounded outage gaps but preserve uncertain transitions", async () => {
   const start = seconds("2026-12-08T22:00:00Z");
   const rows = (next, delay) => [
     { ts: start, state: 0 },
@@ -86,7 +90,40 @@ test("daily statistics fill one missed poll only between matching readings", asy
     { from: start, to: start + 180 },
   ]);
   assert.deepEqual(await offline(rows(0, 540)), [
-    { from: start, to: start + 180 },
-    { from: start + 540, to: start + 900 },
+    { from: start, to: start + 900 },
   ]);
+});
+
+test("long, unbracketed and unsampled gaps stay unknown, as do verified restorations", () => {
+  const sample = (ts, state) => ({ ts, state });
+  const unknown = (rows) =>
+    resolvePowerSampleGaps(rows).rows.filter(({ state }) => state === null);
+  const gap = Array.from({ length: 10 }, (_, i) => sample((i + 1) * 180, null));
+  assert.equal(
+    unknown([sample(0, 0), ...gap, sample(MAX_OUTAGE_GAP + 180, 0)]).length,
+    10,
+  );
+  assert.equal(unknown([sample(0, 0), ...gap]).length, 10);
+  assert.deepEqual(unknown([sample(0, 0), sample(180, null), sample(900, 0)]), [
+    sample(180, null),
+  ]);
+  assert.deepEqual(
+    unknown([
+      sample(0, 0),
+      sample(180, null),
+      sample(360, 1),
+      sample(540, null),
+      sample(720, 0),
+    ]),
+    [sample(180, null), sample(540, null)],
+  );
+  assert.equal(
+    unknown([
+      sample(0, 1),
+      sample(180, null),
+      sample(360, null),
+      sample(540, 1),
+    ]).length,
+    2,
+  );
 });

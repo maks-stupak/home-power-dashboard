@@ -1,5 +1,5 @@
-import { resolveSinglePollGaps } from "./power-samples.mjs";
-import { dayStart, localDate, MAX_GAP } from "./domain.mjs";
+import { MAX_OUTAGE_GAP, resolvePowerSampleGaps } from "./power-samples.mjs";
+import { dayStart, localDate } from "./domain.mjs";
 import { knownIntervals, mergeAdjacent } from "./report.mjs";
 
 const DAYS = 31;
@@ -20,8 +20,8 @@ function dayWindows(now) {
 /** @param {Pick<import("./types.d.ts").Store, "samplesBetween">} store @param {number} now */
 export async function dailyStatistics(store, now) {
   const windows = dayWindows(now);
-  const { rows, uncertain } = resolveSinglePollGaps(
-    await store.samplesBetween(windows[0].start - MAX_GAP, now),
+  const { rows, uncertain } = resolvePowerSampleGaps(
+    await store.samplesBetween(windows[0].start - MAX_OUTAGE_GAP, now),
   );
   let from = 0;
   return {

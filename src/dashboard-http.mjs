@@ -176,7 +176,7 @@ export async function handleDashboard(request, env, store) {
     return Response.json(
       await cachedDashboardData(
         store,
-        "dashboard_daily_statistics_v1",
+        "dashboard_daily_statistics_v2",
         now,
         () => dailyStatistics(store, now),
       ),

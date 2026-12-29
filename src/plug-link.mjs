@@ -23,9 +23,15 @@ export async function updatePlugLink(
   const link = previous ? JSON.parse(previous) : null;
   if (link && link.at >= now) return;
 
-  if (grid === 0 || tuya === 1 || tuya === null) {
-    if (!link || (tuya === null && link.alerted && grid !== 0)) return;
-    const restored = tuya === 1 && link.alerted && !powerNotice;
+  // A mains-powered plug is expected to be offline without verified grid
+  // power. Unknown observations must not accumulate a connectivity warning.
+  if (grid !== 1 || tuya !== 0) {
+    if (
+      !link ||
+      (link.alerted && grid !== 0 && (grid === null || tuya === null))
+    )
+      return;
+    const restored = grid === 1 && tuya === 1 && link.alerted && !powerNotice;
     const message = restored
       ? `🟢 <b>Tuya plug back online</b> · ${localTime.format(now * 1000)}`
       : null;
@@ -37,7 +43,7 @@ export async function updatePlugLink(
   const since = link && now - link.at <= maxPollGap ? link.since : now;
   const alerted = now - since >= warningDelay;
   const message = alerted
-    ? `⚠️ <b>Tuya plug offline</b> · since ${localTime.format(since * 1000)}\n${grid === 1 ? "Power is available." : "Power status unknown."} Check Wi-Fi and Smart Life.`
+    ? `⚠️ <b>Tuya plug offline</b> · since ${localTime.format(since * 1000)}\nPower is available. Check Wi-Fi and Smart Life.`
     : null;
   await store.savePlugLink(
     previous,
