@@ -19,7 +19,7 @@ test("the address status and all its details share one disclosure", () => {
   );
 });
 
-test("all DTEK fields remain visible while retrying or showing a failed refresh", (context) => {
+test("DTEK shows only fresh successful results and hides previous details while loading or on error", (context) => {
   const element = () => ({
     hidden: false,
     textContent: "",
@@ -54,20 +54,24 @@ test("all DTEK fields remain visible while retrying or showing a failed refresh"
     text: "Notice\nПричина — Maintenance\nОрієнтовний час відновлення — 18:30\nОновлено ДТЕК — 12:00",
     checkedAt: 1000,
   };
-  renderDtek(snapshot, true, false, 1100);
+  renderDtek(snapshot, false, false, 1100);
   assert.equal(elements.get("dtek-result").hidden, false);
-  assert.equal(elements.get("dtek-details").hidden, false);
-  assert.match(elements.get("dtek-updated").textContent, /Last known/);
+  assert.equal(elements.get("dtek-details").childElementCount, 3);
+  assert.match(elements.get("dtek-updated").textContent, /^Checked/);
+  renderDtek(snapshot, true, false, 1100);
+  assert.equal(elements.get("dtek-result").hidden, true);
   assert.equal(elements.get("dtek-loader").hidden, false);
   assert.equal(elements.get("dtek-retry").hidden, true);
   renderDtek(snapshot, false, true, 1100);
-  assert.equal(elements.get("dtek-details").childElementCount, 3);
+  assert.equal(elements.get("dtek-result").hidden, true);
+  assert.equal(elements.get("dtek-loader").hidden, true);
   assert.equal(elements.get("dtek-retry").hidden, false);
-  assert.match(
-    elements.get("dtek-refresh-status").textContent,
-    /last available/,
-  );
+  assert.match(elements.get("dtek-refresh-status").textContent, /unavailable/);
+  renderDtek(snapshot, false, false, 1300);
+  assert.equal(elements.get("dtek-result").hidden, true);
+  renderDtek(null, false, false, 1100);
+  assert.equal(elements.get("dtek-result").hidden, true);
   renderDtek(snapshot, false, false, 1100);
+  assert.equal(elements.get("dtek-result").hidden, false);
   assert.equal(elements.get("dtek-retry").hidden, true);
-  assert.match(elements.get("dtek-updated").textContent, /^Checked/);
 });

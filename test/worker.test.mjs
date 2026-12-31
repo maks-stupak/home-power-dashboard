@@ -299,6 +299,11 @@ test("the dashboard protects household data and shares DTEK results", async (con
   assert.match(data.dtek.text, /22:30/);
   assert.equal(data.dtekPending, false);
 
+  const store = createStore(DB);
+  await store.putSetting("dtek_refresh_until", String(now + 60));
+  const pending = await (await request("dtek", { headers })).json();
+  assert.equal(pending.dtekPending, true);
+  assert.equal(pending.dtek, null);
   const failedRefresh = await request("dtek-result", {
     method: "POST",
     headers: { authorization: "Bearer test-result-secret" },
@@ -311,15 +316,22 @@ test("the dashboard protects household data and shares DTEK results", async (con
   assert.equal(failedRefresh.status, 204);
   const retained = await (await request("dashboard", { headers })).json();
   assert.equal(retained.dtekRefreshFailed, true);
-  assert.deepEqual(retained.dtek, data.dtek);
+  assert.equal(retained.dtek, null);
+  assert.deepEqual(JSON.parse(await store.setting("dtek_snapshot")), data.dtek);
   // A missing callback must become a visible failure when the lease expires.
-  const store = createStore(DB);
   await store.putSetting("dtek_refresh_failed", "0");
   await store.putSetting("dtek_refresh_until", String(now - 1));
   const expired = await (await request("dtek", { headers })).json();
   assert.equal(expired.dtekPending, false);
   assert.equal(expired.dtekRefreshFailed, true);
-  assert.deepEqual(expired.dtek, data.dtek);
+  assert.equal(expired.dtek, null);
+  await store.putSetting("dtek_refresh_until", "0");
+  await store.putSetting(
+    "dtek_snapshot",
+    JSON.stringify({ ...data.dtek, checkedAt: now - 301 }),
+  );
+  const stale = await (await request("dtek", { headers })).json();
+  assert.equal(stale.dtek, null);
 });
 
 test("rolling totals clip old outages and history keeps the latest five full intervals", async () => {

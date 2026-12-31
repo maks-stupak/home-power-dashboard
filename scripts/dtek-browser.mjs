@@ -65,9 +65,13 @@ export async function lookupInBrowser({ city, street }) {
     );
   } catch (error) {
     // Do not include URL, browser output or address details in the job log.
-    const failure = new Error(
-      `DTEK browser ${stage} failed (${error instanceof Error ? error.name : "UnknownError"})`,
-    );
+    const reason =
+      error instanceof Error
+        ? (error.message.match(
+            /DTEK browser (?:page )?HTTP [1-5]\d{2}|net::ERR_[A-Z_]+/,
+          )?.[0] ?? error.name)
+        : "UnknownError";
+    const failure = new Error(`DTEK browser ${stage} failed (${reason})`);
     failure.name = "DtekBrowserError";
     throw failure;
   } finally {

@@ -75,9 +75,9 @@ date in Kyiv. An invalid cursor returns `400`.
 `POST /app/api/dtek` requests an address lookup through GitHub Actions.
 `202` means accepted or already pending and `503` means dispatch failed.
 `GET /app/api/dtek` returns `{dtek, dtekPending, dtekRefreshFailed, windowEnd}`.
-The saved `dtek` is null or `{text, checkedAt}`, with `checkedAt` in Unix seconds.
-A failed lookup can retain the last successful notice and its original check
-time. The internal callback `POST /app/api/dtek-result` uses a separate bearer
+The returned `dtek` is null or `{text, checkedAt}`, with `checkedAt` in Unix seconds.
+Pending or failed lookups and snapshots older than five minutes return null.
+The last successful notice may remain stored internally for diagnostics. The internal callback `POST /app/api/dtek-result` uses a separate bearer
 secret. An expired lookup lease (four minutes without a callback) also reports
 a failed refresh. The YASNO schedule loads independently of this workflow.
 

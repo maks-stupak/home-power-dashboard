@@ -36,20 +36,36 @@ const dtekFields = new Map([
 ]);
 
 function dtekIsStale(snapshot, now) {
-  return !snapshot?.checkedAt || now - snapshot.checkedAt >= 300;
+  return (
+    !snapshot?.checkedAt ||
+    snapshot.checkedAt > now ||
+    now - snapshot.checkedAt >= 300
+  );
 }
 
 export function setDtekLoading(loading, message = "") {
+  byId("dtek-result").hidden = loading || Boolean(message);
   byId("dtek-loader").hidden = !loading;
   byId("dtek-refresh-status").textContent = message;
   byId("dtek-retry").hidden = loading || !message;
 }
 
 export function renderDtek(snapshot, pending, refreshFailed, now) {
+  if (pending) {
+    setDtekLoading(true);
+    return;
+  }
+  if (refreshFailed || dtekIsStale(snapshot, now)) {
+    setDtekLoading(
+      false,
+      "DTEK data is unavailable. Try again or check the official website.",
+    );
+    return;
+  }
   const notice = [];
   const fields = byId("dtek-details");
   fields.replaceChildren();
-  for (const line of (snapshot?.text ?? "No DTEK update yet.").split("\n")) {
+  for (const line of snapshot.text.split("\n")) {
     if (!line.trim()) continue;
     const separator = line.indexOf(" — ");
     const key = separator >= 0 ? line.slice(0, separator) : "";
@@ -73,18 +89,9 @@ export function renderDtek(snapshot, pending, refreshFailed, now) {
   extraNotice.textContent = extra.join("\n");
   extraNotice.hidden = !extra.length;
   fields.hidden = !fields.childElementCount;
-  const checked = snapshot
-    ? `${dtekIsStale(snapshot, now) || refreshFailed || pending ? "Last known · checked" : "Checked"} ${dateAndTime.format(snapshot.checkedAt * 1000)}`
-    : "";
-  byId("dtek-updated").textContent = checked;
-  setDtekLoading(
-    pending,
-    !pending && refreshFailed
-      ? snapshot
-        ? "DTEK could not be refreshed. Showing the last available information."
-        : "DTEK data is unavailable. Try again."
-      : "",
-  );
+  byId("dtek-updated").textContent =
+    `Checked ${dateAndTime.format(snapshot.checkedAt * 1000)}`;
+  setDtekLoading(false);
 }
 
 export function renderHistory(history, target) {

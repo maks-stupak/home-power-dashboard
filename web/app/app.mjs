@@ -220,10 +220,9 @@ async function refreshAll() {
 refresh.addEventListener("click", refreshAll);
 dtekPanel.addEventListener("toggle", () => {
   if (!dtekPanel.open || dashboard.hidden) return;
-  void (async () => {
-    await pollDtek();
-    if (!dtekPending) await refreshDtek();
-  })();
+  setDtekLoading(true);
+  if (dtekPending) void pollDtek();
+  else void refreshDtek();
 });
 byId("dtek-retry-button").addEventListener("click", refreshDtek);
 logout.addEventListener("click", async () => {

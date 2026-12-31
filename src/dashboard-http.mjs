@@ -13,7 +13,7 @@ import { getDashboard } from "./dashboard.mjs";
 import { dailyStatistics } from "./daily-statistics.mjs";
 import { outageDaysPage } from "./report.mjs";
 import { fetchSchedule } from "./dtek-schedule.mjs";
-import { dtekRefreshStatus, startDtekLookup } from "./dtek-dispatch.mjs";
+import { dtekView, startDtekLookup } from "./dtek-dispatch.mjs";
 
 const privateHeaders = { "cache-control": "no-store" };
 
@@ -193,8 +193,7 @@ export async function handleDashboard(request, env, store) {
     ]);
     return Response.json(
       {
-        dtek: snapshot ? JSON.parse(snapshot) : null,
-        ...dtekRefreshStatus(pendingUntil, failed, now),
+        ...dtekView(snapshot, pendingUntil, failed, now),
         windowEnd: now,
       },
       { headers: privateHeaders },
