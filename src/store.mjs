@@ -221,7 +221,7 @@ export function createStore(db, batteryDb = db) {
          WHERE CAST(settings.value AS INTEGER) <= ?
          RETURNING name`,
         )
-        .bind(String(now + 120), now)
+        .bind(String(now + 240), now)
         .all();
       return results.length > 0;
     },

@@ -41,13 +41,8 @@ function dtekIsStale(snapshot, now) {
 
 export function setDtekLoading(loading, message = "") {
   byId("dtek-loader").hidden = !loading;
-  byId("dtek-result").hidden = loading;
   byId("dtek-refresh-status").textContent = message;
-  if (loading) byId("dtek-disclosure").hidden = true;
-  else {
-    byId("dtek-disclosure").hidden =
-      byId("dtek-details").hidden && byId("dtek-extra").hidden;
-  }
+  byId("dtek-retry").hidden = loading || !message;
 }
 
 export function renderDtek(snapshot, pending, refreshFailed, now) {
@@ -79,12 +74,16 @@ export function renderDtek(snapshot, pending, refreshFailed, now) {
   extraNotice.hidden = !extra.length;
   fields.hidden = !fields.childElementCount;
   const checked = snapshot
-    ? `${dtekIsStale(snapshot, now) ? "Last known · checked" : "Checked"} ${dateAndTime.format(snapshot.checkedAt * 1000)}`
+    ? `${dtekIsStale(snapshot, now) || refreshFailed || pending ? "Last known · checked" : "Checked"} ${dateAndTime.format(snapshot.checkedAt * 1000)}`
     : "";
   byId("dtek-updated").textContent = checked;
   setDtekLoading(
     pending,
-    !pending && refreshFailed ? "Latest refresh failed" : "",
+    !pending && refreshFailed
+      ? snapshot
+        ? "DTEK could not be refreshed. Showing the last available information."
+        : "DTEK data is unavailable. Try again."
+      : "",
   );
 }
 

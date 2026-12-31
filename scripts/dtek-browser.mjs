@@ -1,20 +1,48 @@
 import { chromium } from "playwright-core";
 
 const pageUrl = "https://www.dtek-dnem.com.ua/ua/shutdowns";
+const origins = new Set([
+  "https://www.dtek-dnem.com.ua",
+  "https://dtek-dnem.com.ua",
+]);
 
 export async function lookupInBrowser({ city, street }) {
-  const browser = await chromium.launch({ channel: "chrome", timeout: 5000 });
+  let browser;
+  let stage = "launch";
   try {
+    browser = await chromium.launch({ channel: "chrome", timeout: 15000 });
     const page = await browser.newPage();
-    await page.goto(pageUrl, { waitUntil: "domcontentloaded", timeout: 7500 });
+    stage = "navigation";
+    const navigation = await page.goto(pageUrl, {
+      waitUntil: "commit",
+      timeout: 25000,
+    });
+    if (!navigation?.ok())
+      throw new Error(
+        `DTEK browser page HTTP ${navigation?.status() ?? "unknown"}`,
+      );
+    if (!origins.has(new URL(page.url()).origin))
+      throw new Error("DTEK browser redirected outside the provider");
+    stage = "form session";
     const token = await page
       .locator('meta[name="csrf-token"]')
-      .getAttribute("content", { timeout: 1000 });
+      .getAttribute("content", { timeout: 15000 });
     if (!token) throw new Error("DTEK browser form session unavailable");
+    if (!origins.has(new URL(page.url()).origin))
+      throw new Error("DTEK browser redirected outside the provider");
+    stage = "address lookup";
     return await page.evaluate(
       async ({ token, city, street }) => {
+        if (
+          ![
+            "https://www.dtek-dnem.com.ua",
+            "https://dtek-dnem.com.ua",
+          ].includes(location.origin)
+        )
+          throw new Error("DTEK browser redirected outside the provider");
         const response = await fetch("/ua/ajax", {
           method: "POST",
+          redirect: "error",
           headers: {
             accept: "application/json",
             "x-csrf-token": token,
@@ -27,7 +55,7 @@ export async function lookupInBrowser({ city, street }) {
             "data[1][name]": "street",
             "data[1][value]": street,
           }),
-          signal: AbortSignal.timeout(4000),
+          signal: AbortSignal.timeout(12000),
         });
         if (!response.ok)
           throw new Error(`DTEK browser HTTP ${response.status}`);
@@ -35,7 +63,14 @@ export async function lookupInBrowser({ city, street }) {
       },
       { token, city, street },
     );
+  } catch (error) {
+    // Do not include URL, browser output or address details in the job log.
+    const failure = new Error(
+      `DTEK browser ${stage} failed (${error instanceof Error ? error.name : "UnknownError"})`,
+    );
+    failure.name = "DtekBrowserError";
+    throw failure;
   } finally {
-    await browser.close();
+    await browser?.close();
   }
 }

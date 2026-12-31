@@ -1,6 +1,6 @@
 const ORIGIN = "https://www.dtek-dnem.com.ua";
 const PAGE = `${ORIGIN}/ua/shutdowns`;
-const AJAX = `${ORIGIN}/ua/ajax`;
+const origins = new Set([ORIGIN, "https://dtek-dnem.com.ua"]);
 export const DTEK_UNAVAILABLE = "DTEK data is unavailable right now.";
 
 class DtekUnavailable extends Error {}
@@ -36,16 +36,55 @@ function publicFormToken(html) {
   }
 }
 
+/**
+ * Follow ordinary HTTPS redirects on the provider's own site. Keep cookies
+ * isolated by origin and never send the configured address to a redirect.
+ * @param {AbortSignal} signal
+ */
+async function publicForm(signal) {
+  let url = new URL(PAGE);
+  /** @type {Map<string, Map<string, string>>} */
+  const sessions = new Map();
+  for (let redirects = 0; redirects <= 3; redirects++) {
+    const session = sessions.get(url.origin) ?? new Map();
+    sessions.set(url.origin, session);
+    const cookies = [...session.values()].join("; ");
+    const page = await fetch(url.href, {
+      signal,
+      redirect: "manual",
+      ...(cookies ? { headers: { cookie: cookies } } : {}),
+    });
+    for (const raw of page.headers.getSetCookie()) {
+      const cookie = raw.split(";", 1)[0];
+      const name = cookie.slice(0, cookie.indexOf("="));
+      if (name) session.set(name, cookie);
+    }
+    if (![301, 302, 303, 307, 308].includes(page.status)) {
+      return { page, url, cookies: [...session.values()].join("; ") };
+    }
+    const location = page.headers.get("location");
+    if (!location)
+      throw new DtekUnavailable(
+        `form HTTP ${page.status} missing redirect location`,
+      );
+    const target = new URL(location, url);
+    if (!origins.has(target.origin) || target.username || target.password)
+      throw new DtekUnavailable(
+        `form HTTP ${page.status} redirects outside DTEK`,
+      );
+    console.info(`DTEK form HTTP ${page.status}: same-provider redirect`);
+    await page.body?.cancel();
+    url = target;
+  }
+  throw new DtekUnavailable("form redirect limit exceeded");
+}
+
 /** @param {Address} address */
 async function lookup(address) {
-  const signal = AbortSignal.timeout(4_000);
-  const page = await fetch(PAGE, { signal, redirect: "manual" });
+  const signal = AbortSignal.timeout(10_000);
+  const { page, url, cookies } = await publicForm(signal);
   if (!page.ok) throw new DtekUnavailable(`form HTTP ${page.status}`);
   const csrf = publicFormToken(await page.text());
-  const cookies = page.headers
-    .getSetCookie()
-    .map((cookie) => cookie.split(";", 1)[0])
-    .join("; ");
   if (!csrf || !cookies)
     throw new DtekUnavailable("missing public form session");
 
@@ -56,15 +95,15 @@ async function lookup(address) {
     "data[1][name]": "street",
     "data[1][value]": address.street,
   });
-  const response = await fetch(AJAX, {
+  const response = await fetch(`${url.origin}/ua/ajax`, {
     method: "POST",
     redirect: "manual",
     headers: {
       accept: "application/json",
       "content-type": "application/x-www-form-urlencoded; charset=UTF-8",
       cookie: cookies,
-      origin: ORIGIN,
-      referer: PAGE,
+      origin: url.origin,
+      referer: url.href,
       "x-csrf-token": csrf,
       "x-requested-with": "XMLHttpRequest",
     },
@@ -128,8 +167,8 @@ function formatUpdatedAt(value) {
 
 /** @param {Lookup} result @param {string} house */
 function formatLookup(result, house) {
-  if (result.result !== true)
-    return "DTEK could not look up the configured address.";
+  if (result?.result !== true)
+    throw new DtekUnavailable("provider rejected the address lookup");
   if (result.showCurOutageParam === false)
     return "DTEK did not publish current outage details.";
   const entry = findHouse(result.data, house);
@@ -179,7 +218,9 @@ export async function dtekReply(
         error instanceof DtekUnavailable
           ? error.message
           : error instanceof Error
-            ? error.name
+            ? error.name === "DtekBrowserError"
+              ? error.message
+              : error.name
             : "Unknown error";
       console.warn(`DTEK attempt ${attempt}/${attempts} failed: ${reason}`);
       if (attempt < attempts) await pause(500 * attempt);

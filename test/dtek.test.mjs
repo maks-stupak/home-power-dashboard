@@ -78,3 +78,73 @@ test("DTEK distinguishes a missing estimate from an unavailable portal", async (
   assert.equal(mock.mock.callCount(), 5);
   assert.deepEqual(delays, [500, 1000]);
 });
+
+test("DTEK follows an ordinary same-origin redirect and preserves the public form session", async (context) => {
+  const calls = [];
+  context.mock.method(globalThis, "fetch", async (url, options) => {
+    calls.push(url);
+    if (calls.length === 1) {
+      return new Response(null, {
+        status: 302,
+        headers: {
+          location: "/ua/shutdowns?lang=ua",
+          "set-cookie": "locale=ua; Path=/",
+        },
+      });
+    }
+    if (calls.length === 2) {
+      assert.match(url, /shutdowns\?lang=ua$/);
+      assert.equal(options.headers.cookie, "locale=ua");
+      return new Response('<meta name="csrf-token" content="form-token">', {
+        headers: { "set-cookie": "session=public-form-session; Path=/" },
+      });
+    }
+    assert.match(url, /\/ua\/ajax$/);
+    assert.equal(
+      options.headers.cookie,
+      "locale=ua; session=public-form-session",
+    );
+    assert.equal(options.headers.referer, calls[1]);
+    return Response.json({ result: true, data: { 5: { end_date: "18:30" } } });
+  });
+  assert.match(await dtekReply(address), /18:30/);
+  assert.equal(calls.length, 3);
+});
+
+test("DTEK does not follow a redirect away from the official provider or send the address there", async (context) => {
+  const mock = context.mock.method(
+    globalThis,
+    "fetch",
+    async () =>
+      new Response(null, {
+        status: 302,
+        headers: { location: "https://other.example/" },
+      }),
+  );
+  assert.equal(
+    await dtekReply(address, { attempts: 1 }),
+    "DTEK data is unavailable right now.",
+  );
+  assert.equal(mock.mock.callCount(), 1);
+});
+
+test("a provider rejection is retried instead of replacing the last known result", async (context) => {
+  let fallbackCalls = 0;
+  context.mock.method(globalThis, "fetch", async (url) =>
+    url.endsWith("/shutdowns")
+      ? new Response('<meta name="csrf-token" content="form-token">', {
+          headers: { "set-cookie": "session=example; Path=/" },
+        })
+      : Response.json({ result: false }),
+  );
+  const value = await dtekReply(address, {
+    attempts: 2,
+    pause: async () => {},
+    fallback: async () => {
+      fallbackCalls++;
+      return { result: true, data: { 5: { end_date: "18:30" } } };
+    },
+  });
+  assert.equal(fallbackCalls, 1);
+  assert.match(value, /18:30/);
+});

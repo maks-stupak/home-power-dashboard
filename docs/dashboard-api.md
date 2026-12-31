@@ -78,7 +78,8 @@ date in Kyiv. An invalid cursor returns `400`.
 The saved `dtek` is null or `{text, checkedAt}`, with `checkedAt` in Unix seconds.
 A failed lookup can retain the last successful notice and its original check
 time. The internal callback `POST /app/api/dtek-result` uses a separate bearer
-secret. The YASNO schedule loads independently of this workflow.
+secret. An expired lookup lease (four minutes without a callback) also reports
+a failed refresh. The YASNO schedule loads independently of this workflow.
 
 ## Grid detection and device integration
 

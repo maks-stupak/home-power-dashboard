@@ -202,7 +202,8 @@ async function refreshDtek() {
     setDtekLoading(true);
     await pollDtek();
   } catch {
-    setDtekLoading(false, "Could not start the DTEK lookup.");
+    dtekPending = false;
+    setDtekLoading(false, "Could not start the DTEK lookup. Try again.");
   } finally {
     startingDtek = false;
   }
@@ -219,9 +220,12 @@ async function refreshAll() {
 refresh.addEventListener("click", refreshAll);
 dtekPanel.addEventListener("toggle", () => {
   if (!dtekPanel.open || dashboard.hidden) return;
-  if (dtekPending) void pollDtek();
-  else void refreshDtek();
+  void (async () => {
+    await pollDtek();
+    if (!dtekPending) await refreshDtek();
+  })();
 });
+byId("dtek-retry-button").addEventListener("click", refreshDtek);
 logout.addEventListener("click", async () => {
   try {
     const response = await fetch("/app/api/session", { method: "DELETE" });

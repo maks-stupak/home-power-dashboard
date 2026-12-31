@@ -1,4 +1,5 @@
 import { gridStatus } from "./grid-status.mjs";
+import { dtekRefreshStatus } from "./dtek-dispatch.mjs";
 import { getBluetti, getLastFullCharge } from "./bluetti.mjs";
 
 import { cachedBatteryForecast } from "./battery-forecast.mjs";
@@ -85,7 +86,6 @@ export async function getDashboard(
     checkedAt: observation?.ts ?? null,
     offlineSince,
     dtek: dtek ? JSON.parse(dtek) : null,
-    dtekPending: Number(refreshUntil) > now,
-    dtekRefreshFailed: refreshFailed === "1",
+    ...dtekRefreshStatus(refreshUntil, refreshFailed, now),
   };
 }

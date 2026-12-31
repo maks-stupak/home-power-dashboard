@@ -212,6 +212,8 @@
             <div id="dtek-summary" aria-live="polite">
               <div id="dtek-result">
                 <p id="dtek-notice">No DTEK update yet.</p>
+                <p id="dtek-extra" class="muted" hidden></p>
+                <dl id="dtek-details" hidden></dl>
                 <p id="dtek-updated" class="muted"></p>
               </div>
               <p id="dtek-loader" class="dtek-loader" role="status" hidden>
@@ -219,15 +221,16 @@
                 Checking DTEK…
               </p>
               <p id="dtek-refresh-status" class="muted" role="status"></p>
+              <div id="dtek-retry" class="dtek-retry" hidden>
+                <button id="dtek-retry-button" type="button">Retry</button>
+                <a
+                  href="https://www.dtek-dnem.com.ua/ua/shutdowns"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Open DTEK website</a
+                >
+              </div>
             </div>
-            <details id="dtek-disclosure" class="card-disclosure" hidden>
-              <summary class="card-disclosure-summary">
-                <span class="details-closed">View details</span>
-                <span class="details-open">Hide details</span>
-              </summary>
-              <p id="dtek-extra" class="muted" hidden></p>
-              <dl id="dtek-details" hidden></dl>
-            </details>
           </details>
         </section>
 

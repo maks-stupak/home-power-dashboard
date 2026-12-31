@@ -54,3 +54,9 @@ if (DTEK_RESULT_URL && DTEK_RESULT_SECRET) deliveries.push(saveDashboard(text));
 if (!deliveries.length)
   throw new Error("DTEK has no configured delivery destination");
 await Promise.all(deliveries);
+if (text === DTEK_UNAVAILABLE) {
+  console.warn(
+    "DTEK lookup unavailable; failure delivered to the configured destination.",
+  );
+  process.exitCode = 1;
+}

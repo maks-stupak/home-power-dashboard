@@ -1,3 +1,13 @@
+/** @param {string | null | undefined} pendingUntil @param {string | null | undefined} failed @param {number} now */
+export function dtekRefreshStatus(pendingUntil, failed, now) {
+  const until = Number(pendingUntil) || 0;
+  const dtekPending = until > now;
+  return {
+    dtekPending,
+    dtekRefreshFailed: !dtekPending && (failed === "1" || until > 0),
+  };
+}
+
 /** @param {import("./types.d.ts").Env} env @param {string} [chatId] */
 export async function startDtekLookup(env, chatId = "") {
   const { DTEK_GITHUB_REPOSITORY: repository, DTEK_GITHUB_TOKEN: token } = env;
